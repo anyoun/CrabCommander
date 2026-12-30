@@ -112,6 +112,7 @@ public class PaneViewModel : ViewModelBase, IDisposable
 	private readonly ICommand _activateEntryCommand;
 
 	private readonly object _navigationSync = new();
+	private readonly object _headlessUiSync = new();
 
 	private CancellationTokenSource? _transferCancellation;
 
@@ -1822,7 +1823,7 @@ public class PaneViewModel : ViewModelBase, IDisposable
 
 	private static Task RunOnUiThreadAsync(Action action)
 	{
-		if (Dispatcher.UIThread.CheckAccess())
+		if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
 		{
 			action();
 			return Task.CompletedTask;
@@ -5386,7 +5387,31 @@ public class PaneViewModel : ViewModelBase, IDisposable
 			return;
 		}
 
-		if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
+		if (Application.Current is null)
+		{
+			lock (_headlessUiSync)
+			{
+				if (ct.IsCancellationRequested || generation != Volatile.Read(ref _navigationGeneration))
+				{
+					return;
+				}
+
+				ApplyPreparedListing(
+					fullPath,
+					parentPath,
+					prepared,
+					capturedSort,
+					capturedColumns,
+					recordHistory,
+					historyIndexToCommit,
+					selectFullPath,
+					selectName,
+					viewStateRestore);
+			}
+			return;
+		}
+
+		if (Dispatcher.UIThread.CheckAccess())
 		{
 			ApplyPreparedListing(
 				fullPath,
@@ -6945,9 +6970,9 @@ public class PaneViewModel : ViewModelBase, IDisposable
 		UpdateTelemetryProperty(ref _totalFileBytes, bytes, nameof(TotalFileBytes));
 	}
 
-	private void RecomputeVisibleCounts()
+	private void RecomputeVisibleCounts(IEnumerable<FileViewModel>? visibleEntries = null)
 	{
-		var (dirs, files, bytes) = ComputeEntryStats(_files);
+		var (dirs, files, bytes) = ComputeEntryStats(visibleEntries ?? _files);
 		UpdateTelemetryProperty(ref _visibleDirectoryCount, dirs, nameof(VisibleDirectoryCount));
 		UpdateTelemetryProperty(ref _visibleFileCount, files, nameof(VisibleFileCount));
 		UpdateTelemetryProperty(ref _visibleItemCount, dirs + files, nameof(VisibleItemCount));
@@ -7403,7 +7428,7 @@ public class PaneViewModel : ViewModelBase, IDisposable
 		ThumbnailLoader.ResetListing();
 		_files.Load(visible);
 
-		RecomputeVisibleCounts();
+		RecomputeVisibleCounts(visible);
 		RecomputeMarkedCounts();
 		StatusTelemetryChanged?.Invoke(this, EventArgs.Empty);
 

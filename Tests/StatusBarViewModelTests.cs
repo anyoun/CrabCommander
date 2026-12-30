@@ -795,6 +795,52 @@ public class StatusBarViewModelTests
 		}
 	}
 
+	[Fact(Timeout = 15000)]
+	public async Task ConcurrentTransfers_CompletePromptlyWithoutUiPumpEvenAfterConnectContinuation()
+	{
+		// Reproduce the cross-test condition where MainViewModel's default Connect().ContinueWithOnUi
+		// lazily binds Dispatcher.UIThread to an unpumped thread when Application.Current is null.
+		using var unconnectedVm = new MainViewModel(
+			new FakeFileProvider([]),
+			Disposable.Empty,
+			new DialogService(),
+			settingsService: null,
+			themeCatalog: null);
+
+		// Concurrent transfers completed simultaneously trigger overlapping navigation/cleanup paths;
+		// without Application.Current they must never block on an unpumped Dispatcher.UIThread.
+		var provider = new ControlledOperationProvider();
+		using var vm = CreateViewModel(provider);
+		vm.Left.SetListing("/src", [MakeFile("a.bin", 1024), MakeFile("b.bin", 1024)], parentPath: "/");
+		vm.Right.SetListing("/dst", [MakeFile("c.bin", 512)], parentPath: "/");
+
+		for (var i = 0; i < 10; i++)
+		{
+			provider.ResetTransferGate();
+			var rightCopyTask = vm.Right.Transfer(
+				vm.Left,
+				TransferKind.Copy,
+				"/src",
+				TransferCollisionPolicy.Overwrite,
+				["/dst/c.bin"]);
+			await provider.TransferStarted.Task;
+
+			var leftMoveTask = vm.Left.Transfer(
+				vm.Right,
+				TransferKind.Move,
+				"/dst",
+				TransferCollisionPolicy.Overwrite,
+				["/src/a.bin", "/src/b.bin"]);
+
+			provider.CompleteTransfer();
+			await Task.WhenAll(rightCopyTask, leftMoveTask);
+
+			Assert.False(vm.StatusBar.HasActiveTransfer);
+			Assert.Equal(PaneOperationKind.None, vm.Left.ActiveOperationKind);
+			Assert.Equal(PaneOperationKind.None, vm.Right.ActiveOperationKind);
+		}
+	}
+
 	private sealed class FakeStoppingServer : IServerStopped, IDisposable
 	{
 		public Exception? ExitFailure => new InvalidOperationException("Simulated server crash");

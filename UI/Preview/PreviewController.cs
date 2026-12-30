@@ -277,7 +277,7 @@ public sealed class PreviewController : ReactiveObject, IDisposable
                     return;
                 }
 
-                if (Dispatcher.UIThread.CheckAccess())
+                if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
                 {
                     if (!_disposed && IsQuickViewOpen && Volatile.Read(ref _debounceGeneration) == currentGen)
                     {
