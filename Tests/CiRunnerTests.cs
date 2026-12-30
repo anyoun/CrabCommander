@@ -195,10 +195,12 @@ public sealed class CiRunnerTests : IDisposable
 		Assert.Contains("--results-directory", ciPlan[8].Commands[0].Arguments);
 		Assert.False(ciPlan[10].IsSkipped); // Benchmarks enabled
 		Assert.Equal("1", ciPlan[10].Commands[0].Environment["CRABCOMMANDER_BENCHMARKS"]);
+		Assert.DoesNotContain("CRABCOMMANDER_SKIP_LIVE_INDEXERS", ciPlan[8].Commands[0].Environment.Keys);
 
 		var skipLiveOpts = ciOpts with { SkipLiveIndexers = true, SkipIntegration = true };
 		var skipLivePlan = new ValidationPipeline(_tempRoot, skipLiveOpts).BuildPlan(linuxEnv);
 		Assert.DoesNotContain("CRABCOMMANDER_LIVE_PLOCATE", skipLivePlan[8].Commands[0].Environment.Keys);
+		Assert.Equal("1", skipLivePlan[8].Commands[0].Environment["CRABCOMMANDER_SKIP_LIVE_INDEXERS"]);
 		Assert.True(skipLivePlan[9].IsSkipped);
 	}
 
@@ -223,6 +225,7 @@ public sealed class CiRunnerTests : IDisposable
 			_tempRoot,
 			new CiOptions { StrictCi = true, AllowHeadlessMacOs = true, SkipLiveIndexers = true }).BuildPlan(macEnv);
 		Assert.DoesNotContain("CRABCOMMANDER_LIVE_SPOTLIGHT", headlessPlan[8].Commands[0].Environment.Keys);
+		Assert.Equal("1", headlessPlan[8].Commands[0].Environment["CRABCOMMANDER_SKIP_LIVE_INDEXERS"]);
 		Assert.DoesNotContain("CRABCOMMANDER_REQUIRE_MAC_DESKTOP", headlessPlan[9].Commands[0].Environment.Keys);
 	}
 
@@ -250,6 +253,7 @@ public sealed class CiRunnerTests : IDisposable
 
 		var noLivePlan = new ValidationPipeline(_tempRoot, opts with { SkipLiveIndexers = true }).BuildPlan(winEnv);
 		Assert.DoesNotContain("EVERYTHING3_LIVE_TEST", noLivePlan[7].Commands[0].Environment.Keys);
+		Assert.Equal("1", noLivePlan[7].Commands[0].Environment["CRABCOMMANDER_SKIP_LIVE_INDEXERS"]);
 	}
 
 	[Fact]
