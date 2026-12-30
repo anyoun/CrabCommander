@@ -820,6 +820,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watchers[p] = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             var view = new MainView { DataContext = vm, Width = 1000, Height = 460 };
             view.Show();
@@ -930,6 +931,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 serverKey: ServerScopeKey.Local))
             {
                 local.Left.DirectoryWatcherFactory = Factory;
+                local.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
                 await WaitUntilAsync(() => !local.IsLoading && !local.Left.IsLoading);
                 local.Left.NavigateToPath(_subDir);
                 await WaitUntilAsync(() => !local.Left.IsLoading && local.Left.CurrentPath == _subDir && local.Left.ActiveWatchedPath == _subDir);
@@ -978,8 +980,9 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 activeWatcher = new FakeDirectoryWatcher(p);
                 return activeWatcher;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
-            await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
+            await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && !vm.Right.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
             Assert.NotNull(activeWatcher);
             var baseline = Volatile.Read(ref listCount);
 
@@ -1055,6 +1058,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watchers[p] = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -1106,6 +1110,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watchers[p] = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -1155,8 +1160,9 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watcher = new FakeDirectoryWatcher(p);
                 return watcher;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
-            await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
+            await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && !vm.Right.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
             var baseline = Volatile.Read(ref listCount);
 
             // Start a gated auto-refresh.
@@ -1220,8 +1226,9 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watcher = new FakeDirectoryWatcher(p);
                 return watcher;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
-            await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
+            await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && !vm.Right.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
             var baseline = Volatile.Read(ref listCount);
 
             gateArmed = true;
@@ -1293,6 +1300,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 if (p == deletedChild) deletedWatcher = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -1338,6 +1346,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 if (p == deletedChild) deletedWatcher = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -1393,6 +1402,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 activeWatcher = new FakeDirectoryWatcher(p);
                 return activeWatcher;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
             vm.Right.NavigateToPath(_otherDir);
@@ -1483,6 +1493,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 if (p == deletedChild) watcher = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -1554,6 +1565,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 if (p == _otherDir) otherWatcher = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -1613,6 +1625,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watcher = new FakeDirectoryWatcher(p);
                 return watcher;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
             Assert.True(vm.Left.HandleText("alpha"));
@@ -1683,6 +1696,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watcher = new FakeDirectoryWatcher(p);
                 return watcher;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
             Assert.True(vm.Left.HandleText("alpha"));
@@ -1869,6 +1883,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 if (p == deletedChild) watcher = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -1921,6 +1936,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 if (p == deletedChild) watcher = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
             vm.Left.NavigateToPath(deletedChild);
@@ -2033,6 +2049,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 if (p == _otherDir) otherWatcher = w;
                 return w;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading);
 
@@ -2083,6 +2100,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                 watcher = new FakeDirectoryWatcher(p);
                 return watcher;
             };
+            vm.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
 
             await WaitUntilAsync(() => !vm.IsLoading && !vm.Left.IsLoading && vm.Left.CurrentPath == _subDir && vm.Left.ActiveWatchedPath == _subDir);
             Assert.NotNull(watcher);
@@ -2251,6 +2269,7 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                     themeCatalog: null,
                     serverKey: ServerScopeKey.Local);
                 main.Left.DirectoryWatcherFactory = p => new FakeDirectoryWatcher(p);
+                main.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
                 await WaitUntilAsync(() => !main.IsLoading && !main.Left.IsLoading);
                 main.Left.NavigateToPath(_subDir);
                 await WaitUntilAsync(() => !main.Left.IsLoading && main.Left.CurrentPath == _subDir && main.Left.ActiveWatchedPath == _subDir);
@@ -2275,6 +2294,8 @@ public sealed class LiveFolderAutoRefreshTests : IDisposable
                     settings,
                     themeCatalog: null,
                     serverKey: ServerScopeKey.Local);
+                main2.Left.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
+                main2.Right.DirectoryWatcherFactory = static p => new FakeDirectoryWatcher(p);
                 await main2.OpenSettings();
                 Assert.False(main2.AutoRefreshLocalFolders);
                 Assert.False(settings.Current.AutoRefreshLocalFolders);

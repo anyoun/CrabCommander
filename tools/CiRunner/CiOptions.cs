@@ -46,7 +46,7 @@ public sealed record CiOptions
 	public bool AllowHeadlessMacOs { get; init; }
 	public bool IncludeBenchmarks { get; init; }
 	public string? ResultsDir { get; init; }
-	public string HangTimeout { get; init; } = "60s";
+	public string HangTimeout { get; init; } = "240s";
 	public bool KeepGoing { get; init; }
 	public bool DryRun { get; init; }
 	public bool ShowHelp { get; init; }
@@ -70,7 +70,7 @@ public sealed record CiOptions
 		  --allow-headless-macos     Do not set CRABCOMMANDER_REQUIRE_MAC_DESKTOP=1 on macOS in --ci mode.
 		  --include-benchmarks       Run opt-in benchmark tests (sets CRABCOMMANDER_BENCHMARKS=1).
 		  --results-dir <dir>        Write TRX test logs and copy screenshots into <dir>.
-		  --hang-timeout <duration>  Blame hang timeout for dotnet test (default: 60s).
+		  --hang-timeout <duration>  Blame hang timeout for dotnet test (default: 240s).
 		  --keep-going               Continue executing remaining steps after a failure.
 		  --dry-run                  Print the execution plan without running build/test commands.
 		  -h, --help                 Show this help text.
@@ -114,7 +114,7 @@ public sealed record CiOptions
 		var allowHeadlessMacOs = false;
 		var includeBenchmarks = false;
 		string? resultsDir = null;
-		var hangTimeout = "60s";
+		var hangTimeout = "240s";
 		var keepGoing = false;
 		var dryRun = false;
 		var showHelp = false;

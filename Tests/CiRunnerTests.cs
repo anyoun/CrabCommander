@@ -61,7 +61,7 @@ public sealed class CiRunnerTests : IDisposable
 		Assert.False(options.AllowHeadlessMacOs);
 		Assert.False(options.IncludeBenchmarks);
 		Assert.Null(options.ResultsDir);
-		Assert.Equal("60s", options.HangTimeout);
+		Assert.Equal("240s", options.HangTimeout);
 		Assert.False(options.KeepGoing);
 		Assert.False(options.DryRun);
 		Assert.False(options.ShowHelp);

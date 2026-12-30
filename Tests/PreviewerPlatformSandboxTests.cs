@@ -191,6 +191,17 @@ public class PreviewerPlatformSandboxTests : IDisposable
         Assert.True(roIndex >= 0, "Worker directory must be mounted read-only.");
 
         var dashIndex = muxArgs.ToList().IndexOf("--");
+        var remountRoIndex = -1;
+        for (var i = roIndex + 3; i < muxArgs.Count - 1; i++)
+        {
+            if (muxArgs[i] == "--remount-ro" && muxArgs[i + 1] == "/")
+            {
+                remountRoIndex = i;
+                break;
+            }
+        }
+        Assert.True(remountRoIndex >= 0 && remountRoIndex < dashIndex, "Ephemeral root tmpfs must be remounted read-only after binds and before '--'.");
+
         Assert.True(dashIndex > 0 && dashIndex + 2 < muxArgs.Count);
         Assert.Equal("/opt/dotnet/dotnet", muxArgs[dashIndex + 1]);
         Assert.Equal("/app/worker/Decoder.Worker.dll", muxArgs[dashIndex + 2]);

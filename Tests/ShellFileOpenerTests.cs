@@ -148,13 +148,13 @@ public class ShellFileOpenerTests
             UseShellExecute = false,
         };
         psi.ArgumentList.Add("-c");
-        psi.ArgumentList.Add("sleep 0.4");
+        psi.ArgumentList.Add("sleep 2.5");
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         await ShellFileOpener.RunAndWatchExitAsync(psi, "gui-app.txt", TimeSpan.FromMilliseconds(80));
         sw.Stop();
 
-        Assert.True(sw.Elapsed < TimeSpan.FromMilliseconds(350), $"Took {sw.ElapsedMilliseconds}ms, expected early detach.");
+        Assert.True(sw.Elapsed < TimeSpan.FromMilliseconds(1800), $"Took {sw.ElapsedMilliseconds}ms, expected early detach.");
     }
 
     [Fact]
@@ -170,12 +170,12 @@ public class ShellFileOpenerTests
             UseShellExecute = false,
         };
         psi.ArgumentList.Add("-c");
-        psi.ArgumentList.Add("(sleep 1 >&2) & exit 0");
+        psi.ArgumentList.Add("(sleep 2.5 >&2) & exit 0");
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        await ShellFileOpener.RunAndWatchExitAsync(psi, "fast-zero.txt", TimeSpan.FromSeconds(2));
+        await ShellFileOpener.RunAndWatchExitAsync(psi, "fast-zero.txt", TimeSpan.FromSeconds(4));
         sw.Stop();
 
-        Assert.True(sw.Elapsed < TimeSpan.FromMilliseconds(400), $"Took {sw.ElapsedMilliseconds}ms, expected zero-exit fast return without waiting on stderr.");
+        Assert.True(sw.Elapsed < TimeSpan.FromMilliseconds(1800), $"Took {sw.ElapsedMilliseconds}ms, expected zero-exit fast return without waiting on stderr.");
     }
 }

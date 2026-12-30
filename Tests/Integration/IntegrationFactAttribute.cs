@@ -313,15 +313,21 @@ public static class ServerBinary
 		if (!HasStagedBinary && CanProvideShim)
 		{
 			File.WriteAllText(Path, BuildShimScript(muxer, AssemblyPath));
-			File.SetUnixFileMode(Path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
-				| UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+			if (!OperatingSystem.IsWindows())
+			{
+				File.SetUnixFileMode(Path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+					| UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+			}
 		}
 
 		if (!File.Exists(DecoderWorkerPath) && File.Exists(DecoderWorkerAssemblyPath))
 		{
 			File.WriteAllText(DecoderWorkerPath, BuildShimScript(muxer, DecoderWorkerAssemblyPath));
-			File.SetUnixFileMode(DecoderWorkerPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
-				| UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+			if (!OperatingSystem.IsWindows())
+			{
+				File.SetUnixFileMode(DecoderWorkerPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+					| UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+			}
 		}
 	}
 

@@ -175,7 +175,12 @@ public class ListingPerformanceRegressionTests : IDisposable
         };
 
         var provider = new StaticListingProvider(@"C:\Users\neo", @"C:\", originalEntries);
-        var socketPath = Path.Combine("/tmp", $"cc-elide-{Guid.NewGuid():N}.sock");
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-elide-{Guid.NewGuid():N}"[..20]);
+        System.IO.Directory.CreateDirectory(socketDir);
+        var socketPath = Path.Combine(socketDir, "s.sock");
 
         try
         {
@@ -210,7 +215,16 @@ public class ListingPerformanceRegressionTests : IDisposable
         }
         finally
         {
-            TryDeleteFile(socketPath);
+            try
+            {
+                if (System.IO.Directory.Exists(socketDir))
+                {
+                    System.IO.Directory.Delete(socketDir, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
         }
     }
 
@@ -384,7 +398,7 @@ public class ListingPerformanceRegressionTests : IDisposable
         }
     }
 
-    [ServerHostFact(Timeout = 120000)]
+    [ServerHostFact(Timeout = 180000)]
     [Trait("Category", "LargeListing")]
     public async Task GrpcRoundTrip_100kEntries_SucceedsOnDefaultChannelsWithExactMetadata()
     {

@@ -88,9 +88,12 @@ public class LocalSearchGrpcAndInMemoryTests : IDisposable
         File.WriteAllText(Path.Combine(binDir, "Compiled.cs"), "// TODO: excluded dir\n");
 
         var localProvider = new LocalFileProvider();
-        var socketDir = Path.Combine("/tmp", $"cc-search-uds-{Guid.NewGuid():N}");
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-srch-{Guid.NewGuid():N}"[..20]);
         Directory.CreateDirectory(socketDir);
-        var socketPath = Path.Combine(socketDir, "search.sock");
+        var socketPath = Path.Combine(socketDir, "s.sock");
 
         try
         {
@@ -184,9 +187,12 @@ public class LocalSearchGrpcAndInMemoryTests : IDisposable
         }
 
         var localProvider = new LocalFileProvider();
-        var socketDir = Path.Combine("/tmp", $"cc-search-cancel-{Guid.NewGuid():N}");
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-srchc-{Guid.NewGuid():N}"[..20]);
         Directory.CreateDirectory(socketDir);
-        var socketPath = Path.Combine(socketDir, "search.sock");
+        var socketPath = Path.Combine(socketDir, "s.sock");
 
         try
         {
@@ -378,7 +384,12 @@ public class LocalSearchGrpcAndInMemoryTests : IDisposable
     [ServerHostFact(Timeout = 60000)]
     public async Task FileGrpcClient_SearchRpcs_PropagateUnavailableRpcExceptionAndMapNotFound()
     {
-        var socketPath = Path.Combine("/tmp", $"cc-search-err-{Guid.NewGuid():N}.sock");
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-srche-{Guid.NewGuid():N}"[..20]);
+        Directory.CreateDirectory(socketDir);
+        var socketPath = Path.Combine(socketDir, "s.sock");
         try
         {
             using var certs = EphemeralCertificateSet.Generate();
@@ -425,9 +436,9 @@ public class LocalSearchGrpcAndInMemoryTests : IDisposable
         {
             try
             {
-                if (File.Exists(socketPath))
+                if (Directory.Exists(socketDir))
                 {
-                    File.Delete(socketPath);
+                    Directory.Delete(socketDir, recursive: true);
                 }
             }
             catch

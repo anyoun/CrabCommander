@@ -59,6 +59,8 @@ public sealed class LinuxBwrapLauncher : ISandboxLauncher
                 "--proc", "/proc",
             };
             AddReadOnlySystemBinds(probeArgs);
+            probeArgs.Add("--remount-ro");
+            probeArgs.Add("/");
             var probeCmd = File.Exists("/bin/true") ? "/bin/true" : "/usr/bin/true";
             if (!File.Exists(probeCmd))
             {
@@ -229,6 +231,11 @@ public sealed class LinuxBwrapLauncher : ISandboxLauncher
             args.Add("DOTNET_ROOT");
             args.Add(dotnetRoot);
         }
+
+        // Lock down the ephemeral root tmpfs (including synthetic parent directories such as
+        // /home/runner when WorkerDirectory lives under $HOME) without affecting sub-mounts like /tmp.
+        args.Add("--remount-ro");
+        args.Add("/");
 
         args.Add("--setenv");
         args.Add("DOTNET_BUNDLE_EXTRACT_BASE_DIR");
