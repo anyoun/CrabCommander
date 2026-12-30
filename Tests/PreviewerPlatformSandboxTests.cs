@@ -424,6 +424,47 @@ public class PreviewerPlatformSandboxTests : IDisposable
         await AssertBatchThumbnailsWorkAsync(new LinuxBwrapLauncher());
     }
 
+    [LinuxBwrapSandboxFact]
+    public async Task LinuxBwrap_SpawnFromEphemeralThread_SurvivesCallerThreadExit()
+    {
+        var spec = SandboxLauncherFactory.ResolveWorkerSpec();
+        Assert.NotNull(spec);
+        var launcher = new LinuxBwrapLauncher();
+        Assert.True(launcher.Probe(spec!).IsSupported);
+
+        WorkerSession? session = null;
+        Exception? spawnError = null;
+        var callerThread = new Thread(() =>
+        {
+            try
+            {
+                session = new WorkerSession(launcher, spec!);
+            }
+            catch (Exception ex)
+            {
+                spawnError = ex;
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Ephemeral-Bwrap-Caller",
+        };
+        callerThread.Start();
+        callerThread.Join();
+
+        Assert.Null(spawnError);
+        Assert.NotNull(session);
+
+        await using (session!)
+        {
+            // Give the kernel time to deliver PR_SET_PDEATHSIG(SIGKILL) if bound to callerThread.
+            await Task.Delay(150);
+            await session.WaitForReadyAsync();
+            var hello = await session.HelloAsync();
+            Assert.Contains("text", hello.Capabilities);
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Shared OS-agnostic sandboxed verification helpers
     // -------------------------------------------------------------------------
