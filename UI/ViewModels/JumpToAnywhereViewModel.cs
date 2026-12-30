@@ -358,13 +358,20 @@ public sealed class JumpToAnywhereViewModel : ViewModelBase, IDisposable
         await RefreshResultsAsync(initialSearchToken).ConfigureAwait(false);
     }
 
-    public void Close()
+    public void Close() => _ = CloseCoreAsync();
+
+    private Task CloseCoreAsync()
     {
-        Interlocked.Increment(ref _openGeneration);
+        var closeGeneration = Interlocked.Increment(ref _openGeneration);
         CancelOpenCts();
         CancelPendingSearch();
-        _ = RunOnUiThreadAsync(() =>
+        return RunOnUiThreadAsync(() =>
         {
+            if (closeGeneration != Volatile.Read(ref _openGeneration))
+            {
+                return;
+            }
+
             IsOpen = false;
             IsSearching = false;
             ToastText = string.Empty;
@@ -433,7 +440,7 @@ public sealed class JumpToAnywhereViewModel : ViewModelBase, IDisposable
                 var pane = _targetPane ?? _getActivePane();
                 var root = string.IsNullOrWhiteSpace(_activeDirectory) ? pane.CurrentPath : _activeDirectory;
                 var spec = new PaneSearchSpec(root, Query.Trim(), IsContentMode: false);
-                Close();
+                await CloseCoreAsync().ConfigureAwait(false);
                 await pane.StartInlineSearchAsync(spec).ConfigureAwait(false);
                 return;
             }
@@ -508,7 +515,7 @@ public sealed class JumpToAnywhereViewModel : ViewModelBase, IDisposable
                 if (opened)
                 {
                     _frecencyStore.RecordVisit(_serverKey, ScopeMode, _activeDirectory, hit.FullPath, isDirectory: resolvedIsDir);
-                    Close();
+                    await CloseCoreAsync().ConfigureAwait(false);
                 }
 
                 return;
@@ -516,7 +523,7 @@ public sealed class JumpToAnywhereViewModel : ViewModelBase, IDisposable
 
             _frecencyStore.RecordVisit(_serverKey, ScopeMode, _activeDirectory, hit.FullPath, isDirectory: resolvedIsDir);
             var destPane = inOppositePane ? _getOppositePane() : (_targetPane ?? _getActivePane());
-            Close();
+            await CloseCoreAsync().ConfigureAwait(false);
 
             if (resolvedIsDir)
             {
