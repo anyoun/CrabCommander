@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Enumeration;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -39,6 +40,8 @@ using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,12 +63,21 @@ public class ListingPerformanceRegressionTests : IDisposable
 
     public void Dispose()
     {
+        DeleteDirectoryParallel(_tempRoot);
+    }
+
+    private static void DeleteDirectoryParallel(string root)
+    {
         try
         {
-            if (System.IO.Directory.Exists(_tempRoot))
+            if (!System.IO.Directory.Exists(root))
             {
-                System.IO.Directory.Delete(_tempRoot, recursive: true);
+                return;
             }
+
+            var files = System.IO.Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToList();
+            Parallel.ForEach(files, TryDeleteFile);
+            System.IO.Directory.Delete(root, recursive: true);
         }
         catch
         {
@@ -175,7 +187,12 @@ public class ListingPerformanceRegressionTests : IDisposable
         };
 
         var provider = new StaticListingProvider(@"C:\Users\neo", @"C:\", originalEntries);
-        var socketPath = Path.Combine("/tmp", $"cc-elide-{Guid.NewGuid():N}.sock");
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-elide-{Guid.NewGuid():N}"[..20]);
+        System.IO.Directory.CreateDirectory(socketDir);
+        var socketPath = Path.Combine(socketDir, "s.sock");
 
         try
         {
@@ -210,7 +227,16 @@ public class ListingPerformanceRegressionTests : IDisposable
         }
         finally
         {
-            TryDeleteFile(socketPath);
+            try
+            {
+                if (System.IO.Directory.Exists(socketDir))
+                {
+                    System.IO.Directory.Delete(socketDir, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
         }
     }
 
@@ -384,19 +410,87 @@ public class ListingPerformanceRegressionTests : IDisposable
         }
     }
 
-    [ServerHostFact(Timeout = 120000)]
+    [ServerHostFact(Timeout = 60000)]
     [Trait("Category", "LargeListing")]
     public async Task GrpcRoundTrip_100kEntries_SucceedsOnDefaultChannelsWithExactMetadata()
     {
-        var dir = Path.Combine(_tempRoot, "corpus-100k");
-        var corpus = DirectoryTreeGenerator.Generate(dir, 100_000, seed: 20261024);
-        Assert.Equal(100_000, corpus.Files);
+        const int entryCount = 100_000;
+        var expectedParent = _tempRoot;
+        var expectedDir = Path.Combine(expectedParent, "virtual-100k");
+        var expectedEntries = BuildDeterministicListingEntries(expectedDir, entryCount);
+        Assert.Equal(entryCount, expectedEntries.Count);
+
+        var provider = new StaticListingProvider(expectedDir, expectedParent, expectedEntries);
+        var originalFirstFullPath = expectedEntries[0].FullPath;
+        int[] fileIndices = [0, 1, 1499, 1500, 1501, 50_000, 99_999];
+        const int directoryIndex = 250;
+
+        using var certs = EphemeralCertificateSet.Generate();
+
+        // 1. Test over in-process Kestrel UDS with HTTP/2 + mTLS + zstd listing compression.
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-100k-{Guid.NewGuid():N}"[..20]);
+        System.IO.Directory.CreateDirectory(socketDir);
+        var socketPath = Path.Combine(socketDir, "s.sock");
+
+        try
+        {
+            await using var udsApp = await StartInProcessUdsMtlsServerAsync(socketPath, certs, provider);
+            using var udsChannel = CreateUdsMtlsChannel(socketPath, certs);
+            using var udsClient = new FileGrpcClient(udsChannel, $"in-process UDS '{socketPath}'");
+            await udsClient.Connect();
+
+            var udsListing = await udsClient.GetDirectoryListing(expectedDir);
+            AssertListingMetadataMatches(expectedDir, expectedParent, expectedEntries, udsListing, fileIndices, directoryIndex);
+            Assert.Equal(originalFirstFullPath, expectedEntries[0].FullPath);
+        }
+        finally
+        {
+            try
+            {
+                if (System.IO.Directory.Exists(socketDir))
+                {
+                    System.IO.Directory.Delete(socketDir, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        // 2. Test over in-process Kestrel TCP using default FileGrpcClient.CreateRemoteClient.
+        var (tcpApp, port) = await StartInProcessTcpMtlsServerAsync(certs, provider);
+        await using (tcpApp)
+        {
+            using var tcpClient = FileGrpcClient.CreateRemoteClient(
+                new Uri($"https://127.0.0.1:{port}"),
+                certs);
+            await tcpClient.Connect();
+
+            var tcpListing = await tcpClient.GetDirectoryListing(expectedDir);
+            AssertListingMetadataMatches(expectedDir, expectedParent, expectedEntries, tcpListing, fileIndices, directoryIndex);
+            Assert.Equal(originalFirstFullPath, expectedEntries[0].FullPath);
+        }
+    }
+
+    [ServerHostFact(Timeout = 60000)]
+    [Trait("Category", "LargeListing")]
+    public async Task GrpcRoundTrip_MultiChunkRealDiskCorpus_MatchesLocalFileProviderOverOutOfProcessUdsAndTcp()
+    {
+        const int fileCount = 5_000;
+        var dir = Path.Combine(_tempRoot, "corpus-5k");
+        var corpus = DirectoryTreeGenerator.Generate(dir, fileCount, seed: 20261024);
+        Assert.Equal(fileCount, corpus.Files);
 
         var localProvider = new LocalFileProvider();
         var expectedListing = await localProvider.GetDirectoryListing(dir);
-        Assert.Equal(100_000, expectedListing.Entries.Count);
+        Assert.Equal(fileCount, expectedListing.Entries.Count);
 
-        // Test over local UDS using default FileGrpcClient.CreateLocalClient (ChannelHelper.CreateLocalChannel).
+        int[] indices = [0, 1, 1499, 1500, 1501, 4_999];
+
+        // Test over local UDS using real out-of-process ServerHandle + default FileGrpcClient.CreateLocalClient.
         using var udsServer = ServerHandle.CreateLocalServer();
         using var udsClient = FileGrpcClient.CreateLocalClient(udsServer.Certificates, udsServer);
         await udsClient.Connect();
@@ -404,22 +498,10 @@ public class ListingPerformanceRegressionTests : IDisposable
         var udsListing = await udsClient.GetDirectoryListing(dir);
         Assert.Equal(expectedListing.FullPath, udsListing.FullPath);
         Assert.Equal(expectedListing.ParentPath, udsListing.ParentPath);
-        Assert.Equal(100_000, udsListing.Entries.Count);
+        Assert.Equal(fileCount, udsListing.Entries.Count);
+        AssertDiskEntriesMatch(expectedListing.Entries, udsListing.Entries, indices);
 
-        // Spot-check boundary and representative entries for exact metadata fidelity.
-        int[] indices = [0, 1, 1499, 1500, 1501, 50_000, 99_999];
-        foreach (var idx in indices)
-        {
-            var expected = expectedListing.Entries[idx];
-            var actual = udsListing.Entries[idx];
-            Assert.Equal(expected.Name, actual.Name);
-            Assert.Equal(expected.FullPath, actual.FullPath);
-            Assert.Equal(expected.LastWriteTime, actual.LastWriteTime);
-            Assert.Equal(expected.File.SizeBytes, actual.File.SizeBytes);
-            Assert.Equal(expected.File.IsExecutable, actual.File.IsExecutable);
-        }
-
-        // Test over TCP using default FileGrpcClient.CreateRemoteClient (both UDS and TCP use zstd listing compression).
+        // Test over TCP using real out-of-process ServerHandle + default FileGrpcClient.CreateRemoteClient.
         using var tcpServer = ServerHandle.CreateTcpServer(0);
         await tcpServer.WaitForReadyAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15));
         var port = Assert.IsType<int>(tcpServer.BoundTcpPort);
@@ -430,11 +512,113 @@ public class ListingPerformanceRegressionTests : IDisposable
         await tcpClient.Connect();
 
         var tcpListing = await tcpClient.GetDirectoryListing(dir);
-        Assert.Equal(100_000, tcpListing.Entries.Count);
+        Assert.Equal(expectedListing.FullPath, tcpListing.FullPath);
+        Assert.Equal(expectedListing.ParentPath, tcpListing.ParentPath);
+        Assert.Equal(fileCount, tcpListing.Entries.Count);
+        AssertDiskEntriesMatch(expectedListing.Entries, tcpListing.Entries, indices);
+    }
+
+    private static List<FileOrDirectory> BuildDeterministicListingEntries(string directory, int count)
+    {
+        string[] asciiStems = ["report", "budget", "invoice", "screenshot", "notes", "roadmap", "backup", "export"];
+        string[] unicodeStems = ["résumé", "отчёт", "報告書", "café-menu"];
+        string[] extensions = [".txt", ".cs", ".log", ".png", ".bin", ".json", ".md", ".pdf"];
+        long[] sizes = [0, 128, 512, 1024, 4096, 16 * 1024, 1_048_576];
+        var baseTime = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        var entries = new List<FileOrDirectory>(count);
+        for (var i = 0; i < count; i++)
+        {
+            string name;
+            if (i % 500 == 250)
+            {
+                name = $"dir_{i:D6}";
+                entries.Add(new FileOrDirectory
+                {
+                    Name = name,
+                    FullPath = FileSystemPath.Combine(directory, name),
+                    LastWriteTime = Timestamp.FromDateTime(baseTime.AddSeconds(i)),
+                    Directory = new CrabCommander.Directory(),
+                });
+                continue;
+            }
+
+            var ext = extensions[i % extensions.Length];
+            if (i % 11 == 0)
+            {
+                name = $"{unicodeStems[(i / 11) % unicodeStems.Length]}-{i:D6}{ext}";
+            }
+            else if (i % 7 == 0)
+            {
+                name = $"{asciiStems[(i / 7) % asciiStems.Length]}-{i:D6}-{new string('x', 24)}{ext}";
+            }
+            else
+            {
+                name = $"{asciiStems[i % asciiStems.Length]}_{i:D6}{ext}";
+            }
+
+            entries.Add(new FileOrDirectory
+            {
+                Name = name,
+                FullPath = FileSystemPath.Combine(directory, name),
+                LastWriteTime = Timestamp.FromDateTime(baseTime.AddSeconds(i)),
+                File = new PlainFile
+                {
+                    SizeBytes = sizes[i % sizes.Length],
+                    IsExecutable = i % 13 == 0,
+                },
+            });
+        }
+
+        return entries;
+    }
+
+    private static void AssertListingMetadataMatches(
+        string expectedDir,
+        string expectedParent,
+        IReadOnlyList<FileOrDirectory> expectedEntries,
+        DirectoryListing actualListing,
+        int[] fileIndices,
+        int directoryIndex)
+    {
+        Assert.Equal(expectedDir, actualListing.FullPath);
+        Assert.Equal(expectedParent, actualListing.ParentPath);
+        Assert.Equal(expectedEntries.Count, actualListing.Entries.Count);
+
+        foreach (var idx in fileIndices)
+        {
+            var expected = expectedEntries[idx];
+            var actual = actualListing.Entries[idx];
+            Assert.Equal(FileOrDirectory.FSTypeOneofCase.File, actual.FSTypeCase);
+            Assert.Equal(expected.Name, actual.Name);
+            Assert.Equal(expected.FullPath, actual.FullPath);
+            Assert.Equal(expected.LastWriteTime, actual.LastWriteTime);
+            Assert.Equal(expected.File.SizeBytes, actual.File.SizeBytes);
+            Assert.Equal(expected.File.IsExecutable, actual.File.IsExecutable);
+        }
+
+        var expectedDirEntry = expectedEntries[directoryIndex];
+        var actualDirEntry = actualListing.Entries[directoryIndex];
+        Assert.Equal(FileOrDirectory.FSTypeOneofCase.Directory, actualDirEntry.FSTypeCase);
+        Assert.Equal(expectedDirEntry.Name, actualDirEntry.Name);
+        Assert.Equal(expectedDirEntry.FullPath, actualDirEntry.FullPath);
+        Assert.Equal(expectedDirEntry.LastWriteTime, actualDirEntry.LastWriteTime);
+    }
+
+    private static void AssertDiskEntriesMatch(
+        IReadOnlyList<FileOrDirectory> expectedEntries,
+        IReadOnlyList<FileOrDirectory> actualEntries,
+        int[] indices)
+    {
         foreach (var idx in indices)
         {
-            Assert.Equal(expectedListing.Entries[idx].FullPath, tcpListing.Entries[idx].FullPath);
-            Assert.Equal(expectedListing.Entries[idx].File.SizeBytes, tcpListing.Entries[idx].File.SizeBytes);
+            var expected = expectedEntries[idx];
+            var actual = actualEntries[idx];
+            Assert.Equal(expected.Name, actual.Name);
+            Assert.Equal(expected.FullPath, actual.FullPath);
+            Assert.Equal(expected.LastWriteTime, actual.LastWriteTime);
+            Assert.Equal(expected.File.SizeBytes, actual.File.SizeBytes);
+            Assert.Equal(expected.File.IsExecutable, actual.File.IsExecutable);
         }
     }
 
@@ -570,42 +754,74 @@ public class ListingPerformanceRegressionTests : IDisposable
         EphemeralCertificateSet certs,
         IFileProvider provider)
     {
-        return StartUdsMtlsCoreAsync(socketPath, certs, services =>
-        {
-            services.AddSingleton(provider);
-        }, app => app.MapGrpcService<FileGrpcServer>());
+        return StartMtlsCoreAsync(
+            certs,
+            (options, configureHttps) => options.ListenUnixSocket(socketPath, listenOptions =>
+            {
+                listenOptions.Protocols = HttpProtocols.Http2;
+                listenOptions.UseHttps(configureHttps);
+            }),
+            services => services.AddSingleton(provider),
+            app => app.MapGrpcService<FileGrpcServer>());
     }
 
-    private static async Task<WebApplication> StartUdsMtlsCoreAsync(
-        string socketPath,
+    private static async Task<(WebApplication App, int Port)> StartInProcessTcpMtlsServerAsync(
         EphemeralCertificateSet certs,
+        IFileProvider provider)
+    {
+        var app = await StartMtlsCoreAsync(
+            certs,
+            (options, configureHttps) => options.Listen(IPAddress.Loopback, 0, listenOptions =>
+            {
+                listenOptions.Protocols = HttpProtocols.Http2;
+                listenOptions.UseHttps(configureHttps);
+            }),
+            services => services.AddSingleton(provider),
+            webApp => webApp.MapGrpcService<FileGrpcServer>());
+
+        try
+        {
+            var addresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses;
+            var listenAddress = addresses.Single();
+            return (app, new Uri(listenAddress).Port);
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
+    }
+
+    private static async Task<WebApplication> StartMtlsCoreAsync(
+        EphemeralCertificateSet certs,
+        Action<KestrelServerOptions, Action<HttpsConnectionAdapterOptions>> configureListener,
         Action<IServiceCollection> configureServices,
         Action<WebApplication> mapEndpoints)
     {
         using var clientCert = EphemeralCertificateSet.LoadCertificate(certs.ClientCertificatePem);
         var expectedClientPin = PeerCertificateValidation.ComputeSubjectPublicKeyInfoPin(clientCert);
         var serverCert = EphemeralCertificateSet.LoadServerCertificate(certs.ServerCertificatePem, certs.ServerPrivateKeyPem);
+        var registeredForDisposal = false;
 
-        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-        builder.WebHost.UseKestrelCore();
-        builder.Services.AddRoutingCore();
-        builder.Services.AddGrpc(o =>
+        try
         {
-            o.CompressionProviders.Clear();
-            foreach (var p in ChannelHelper.CreateCompressionProviders())
+            var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+            builder.WebHost.UseKestrelCore();
+            builder.Services.AddRoutingCore();
+            builder.Services.AddGrpc(o =>
             {
-                o.CompressionProviders.Add(p);
-            }
-        });
-        configureServices(builder.Services);
-        builder.Logging.ClearProviders();
+                o.CompressionProviders.Clear();
+                foreach (var p in ChannelHelper.CreateCompressionProviders())
+                {
+                    o.CompressionProviders.Add(p);
+                }
+            });
+            configureServices(builder.Services);
+            builder.Logging.ClearProviders();
 
-        builder.WebHost.ConfigureKestrel(options =>
-        {
-            options.ListenUnixSocket(socketPath, listenOptions =>
+            builder.WebHost.ConfigureKestrel(options =>
             {
-                listenOptions.Protocols = HttpProtocols.Http2;
-                listenOptions.UseHttps(httpsOptions =>
+                configureListener(options, httpsOptions =>
                 {
                     httpsOptions.ServerCertificate = serverCert;
                     httpsOptions.SslProtocols = TlsSecurityPolicy.AllowedProtocols;
@@ -618,13 +834,31 @@ public class ListingPerformanceRegressionTests : IDisposable
                             DateTime.UtcNow);
                 });
             });
-        });
 
-        var app = builder.Build();
-        mapEndpoints(app);
-        app.Lifetime.ApplicationStopped.Register(serverCert.Dispose);
-        await app.StartAsync();
-        return app;
+            var app = builder.Build();
+            try
+            {
+                mapEndpoints(app);
+                await app.StartAsync();
+                app.Lifetime.ApplicationStopped.Register(serverCert.Dispose);
+                registeredForDisposal = true;
+                return app;
+            }
+            catch
+            {
+                await app.DisposeAsync();
+                throw;
+            }
+        }
+        catch
+        {
+            if (!registeredForDisposal)
+            {
+                serverCert.Dispose();
+            }
+
+            throw;
+        }
     }
 
     private static GrpcChannel CreateUdsMtlsChannel(string socketPath, EphemeralCertificateSet certs)

@@ -375,6 +375,11 @@ public static partial class HostEnvironmentProbe
 			}
 		}
 
+		if (options.SkipLiveIndexers)
+		{
+			overrides["CRABCOMMANDER_SKIP_LIVE_INDEXERS"] = "1";
+		}
+
 		if (options.IncludeBenchmarks)
 		{
 			overrides["CRABCOMMANDER_BENCHMARKS"] = "1";

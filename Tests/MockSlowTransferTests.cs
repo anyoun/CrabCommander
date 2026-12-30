@@ -83,6 +83,46 @@ public class MockSlowTransferTests : IDisposable
         }
     }
 
+    private sealed class MidTransferMutationGate : IDisposable
+    {
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly ManualResetEventSlim _mutationDone = new(false);
+        private int _tripped;
+
+        public SyncProgressCollector Collector { get; }
+
+        public MidTransferMutationGate()
+        {
+            Collector = new SyncProgressCollector(r =>
+            {
+                if (!r.Completed && r.BytesDone > 0 && Interlocked.Exchange(ref _tripped, 1) == 0)
+                {
+                    _started.TrySetResult();
+                    _mutationDone.Wait(TimeSpan.FromSeconds(5));
+                }
+            });
+        }
+
+        public async Task RunMidTransferAsync(Func<Task> mutate)
+        {
+            await _started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                await mutate();
+            }
+            finally
+            {
+                _mutationDone.Set();
+            }
+        }
+
+        public void Dispose()
+        {
+            _mutationDone.Set();
+            _mutationDone.Dispose();
+        }
+    }
+
     [Fact]
     public void TransferReporter_IntraFileProgress_DoesNotDoubleCountAndClampsToTotal()
     {
@@ -730,25 +770,20 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
             SourcePaths = ["/src/slow.bin"],
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/dst"] });
-        Assert.Equal(1, deleted.DirectoriesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/dst"] });
+            Assert.Equal(1, deleted.DirectoriesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -775,25 +810,20 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
             SourcePaths = ["/src/slow.bin"],
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var renamed = await provider.Rename("/dst", "dst-renamed");
-        Assert.Equal("/dst-renamed", renamed);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var renamed = await provider.Rename("/dst", "dst-renamed");
+            Assert.Equal("/dst-renamed", renamed);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -820,25 +850,20 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
             SourcePaths = ["/src/slow.bin"],
             TargetDirectory = "/dst",
             Kind = TransferKind.Move,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/slow.bin"] });
-        Assert.Equal(1, deleted.FilesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/slow.bin"] });
+            Assert.Equal(1, deleted.FilesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -866,25 +891,20 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
             SourcePaths = ["/src/slow.bin"],
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/slow.bin"] });
-        Assert.Equal(1, deleted.FilesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/slow.bin"] });
+            Assert.Equal(1, deleted.FilesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -919,14 +939,7 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(p =>
-        {
-            if (!p.Completed && p.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -934,11 +947,13 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
             Collision = TransferCollisionPolicy.Overwrite,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/second.bin"] });
-        Assert.Equal(1, deleted.FilesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/second.bin"] });
+            Assert.Equal(1, deleted.FilesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -973,14 +988,7 @@ public class MockSlowTransferTests : IDisposable
         var provider = new InMemoryFileProvider(yaml);
         provider.AddSymlink("/links/target-link.bin", "/real/target.bin");
 
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -988,11 +996,13 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
             FollowSymlinks = true,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/target-link.bin"] });
-        Assert.Equal(1, deleted.FilesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/target-link.bin"] });
+            Assert.Equal(1, deleted.FilesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1024,14 +1034,7 @@ public class MockSlowTransferTests : IDisposable
         var provider = new InMemoryFileProvider(yaml);
         provider.AddSymlink("/links/target-link.bin", "/real/target.bin");
 
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -1039,11 +1042,13 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
             FollowSymlinks = true,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/real/target.bin"] });
-        Assert.Equal(1, deleted.FilesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/real/target.bin"] });
+            Assert.Equal(1, deleted.FilesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1079,14 +1084,7 @@ public class MockSlowTransferTests : IDisposable
         var provider = new InMemoryFileProvider(yaml);
         var link = provider.AddSymlink("/links/target-link.bin", "/real/target.bin");
 
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -1094,10 +1092,13 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
             FollowSymlinks = true,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        link.LinkTarget = "/real/other.bin";
+        await gate.RunMidTransferAsync(() =>
+        {
+            link.LinkTarget = "/real/other.bin";
+            return Task.CompletedTask;
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1130,25 +1131,20 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
             SourcePaths = ["/src/bundle"],
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/bundle/02-fast.txt"] });
-        Assert.Equal(1, deleted.FilesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/src/bundle/02-fast.txt"] });
+            Assert.Equal(1, deleted.FilesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1181,25 +1177,20 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
             SourcePaths = ["/src/01-slow.bin", "/src/fastdir"],
             TargetDirectory = "/dst",
             Kind = TransferKind.Move,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/dst"] });
-        Assert.Equal(1, deleted.DirectoriesDeleted);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/dst"] });
+            Assert.Equal(1, deleted.DirectoriesDeleted);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1231,14 +1222,7 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -1246,13 +1230,15 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
             Collision = TransferCollisionPolicy.Overwrite,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/dst/slow.bin"] });
-        Assert.Equal(1, deleted.FilesDeleted);
-        var createdDir = await provider.CreateDirectory("/dst", "slow.bin");
-        Assert.Equal("/dst/slow.bin", createdDir);
+        await gate.RunMidTransferAsync(async () =>
+        {
+            var deleted = await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/dst/slow.bin"] });
+            Assert.Equal(1, deleted.FilesDeleted);
+            var createdDir = await provider.CreateDirectory("/dst", "slow.bin");
+            Assert.Equal("/dst/slow.bin", createdDir);
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1334,14 +1320,7 @@ public class MockSlowTransferTests : IDisposable
 
         // 1. Copy with Skip (overwrite: false) when a directory is created concurrently at destination.
         {
-            var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var collector = new SyncProgressCollector(r =>
-            {
-                if (!r.Completed && r.BytesDone > 0)
-                {
-                    transferStarted.TrySetResult();
-                }
-            });
+            using var gate = new MidTransferMutationGate();
 
             var transferTask = provider.TransferFiles(new TransferRequest
             {
@@ -1349,11 +1328,13 @@ public class MockSlowTransferTests : IDisposable
                 TargetDirectory = "/dst",
                 Kind = TransferKind.Copy,
                 Collision = TransferCollisionPolicy.Skip,
-            }, collector);
+            }, gate.Collector);
 
-            await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            await provider.CreateDirectory("/dst", "slow.bin");
-            await provider.CreateDirectory("/dst/slow.bin", "keep");
+            await gate.RunMidTransferAsync(async () =>
+            {
+                await provider.CreateDirectory("/dst", "slow.bin");
+                await provider.CreateDirectory("/dst/slow.bin", "keep");
+            });
 
             var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(result.Cancelled);
@@ -1369,14 +1350,7 @@ public class MockSlowTransferTests : IDisposable
 
         // 2. Move with Skip (overwrite: false) when a directory is created concurrently at destination.
         {
-            var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var collector = new SyncProgressCollector(r =>
-            {
-                if (!r.Completed && r.BytesDone > 0)
-                {
-                    transferStarted.TrySetResult();
-                }
-            });
+            using var gate = new MidTransferMutationGate();
 
             var transferTask = provider.TransferFiles(new TransferRequest
             {
@@ -1384,10 +1358,12 @@ public class MockSlowTransferTests : IDisposable
                 TargetDirectory = "/dst",
                 Kind = TransferKind.Move,
                 Collision = TransferCollisionPolicy.Skip,
-            }, collector);
+            }, gate.Collector);
 
-            await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            await provider.CreateDirectory("/dst", "slow-move.bin");
+            await gate.RunMidTransferAsync(async () =>
+            {
+                await provider.CreateDirectory("/dst", "slow-move.bin");
+            });
 
             var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(result.Cancelled);
@@ -1424,14 +1400,7 @@ public class MockSlowTransferTests : IDisposable
             """);
 
         var provider = new InMemoryFileProvider(yaml);
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -1439,10 +1408,13 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Copy,
             Collision = TransferCollisionPolicy.Skip,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        provider.AddSymlink("/dst/sub", "/nowhere");
+        await gate.RunMidTransferAsync(() =>
+        {
+            provider.AddSymlink("/dst/sub", "/nowhere");
+            return Task.CompletedTask;
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1478,14 +1450,7 @@ public class MockSlowTransferTests : IDisposable
         var provider = new InMemoryFileProvider(yaml);
         var dirLink = provider.AddSymlink("/links/dir-link", "/real/dir", isDirectory: true);
 
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -1493,10 +1458,13 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Move,
             FollowSymlinks = true,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        dirLink.LinkTarget = "/real/other";
+        await gate.RunMidTransferAsync(() =>
+        {
+            dirLink.LinkTarget = "/real/other";
+            return Task.CompletedTask;
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1533,14 +1501,7 @@ public class MockSlowTransferTests : IDisposable
         var provider = new InMemoryFileProvider(yaml);
         provider.AddSymlink("/links/dir-link", "/real/dir", isDirectory: true);
 
-        var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var collector = new SyncProgressCollector(r =>
-        {
-            if (!r.Completed && r.BytesDone > 0)
-            {
-                transferStarted.TrySetResult();
-            }
-        });
+        using var gate = new MidTransferMutationGate();
 
         var transferTask = provider.TransferFiles(new TransferRequest
         {
@@ -1548,10 +1509,12 @@ public class MockSlowTransferTests : IDisposable
             TargetDirectory = "/dst",
             Kind = TransferKind.Move,
             FollowSymlinks = true,
-        }, collector);
+        }, gate.Collector);
 
-        await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/dir-link"] });
+        await gate.RunMidTransferAsync(async () =>
+        {
+            await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/dir-link"] });
+        });
 
         var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(result.Cancelled);
@@ -1585,14 +1548,7 @@ public class MockSlowTransferTests : IDisposable
             provider.AddSymlink("/links/hop2", "/real/target.bin");
             provider.AddSymlink("/links/hop1", "/links/hop2");
 
-            var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var collector = new SyncProgressCollector(r =>
-            {
-                if (!r.Completed && r.BytesDone > 0)
-                {
-                    transferStarted.TrySetResult();
-                }
-            });
+            using var gate = new MidTransferMutationGate();
 
             var transferTask = provider.TransferFiles(new TransferRequest
             {
@@ -1600,10 +1556,12 @@ public class MockSlowTransferTests : IDisposable
                 TargetDirectory = "/dst",
                 Kind = TransferKind.Copy,
                 FollowSymlinks = true,
-            }, collector);
+            }, gate.Collector);
 
-            await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/hop2"] });
+            await gate.RunMidTransferAsync(async () =>
+            {
+                await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/hop2"] });
+            });
 
             var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(result.Cancelled);
@@ -1636,14 +1594,7 @@ public class MockSlowTransferTests : IDisposable
             var hop2 = provider.AddSymlink("/links/hop2", "/real/target.bin");
             provider.AddSymlink("/links/hop1", "/links/hop2");
 
-            var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var collector = new SyncProgressCollector(r =>
-            {
-                if (!r.Completed && r.BytesDone > 0)
-                {
-                    transferStarted.TrySetResult();
-                }
-            });
+            using var gate = new MidTransferMutationGate();
 
             var transferTask = provider.TransferFiles(new TransferRequest
             {
@@ -1651,10 +1602,13 @@ public class MockSlowTransferTests : IDisposable
                 TargetDirectory = "/dst",
                 Kind = TransferKind.Copy,
                 FollowSymlinks = true,
-            }, collector);
+            }, gate.Collector);
 
-            await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            hop2.LinkTarget = "/real/other.bin";
+            await gate.RunMidTransferAsync(() =>
+            {
+                hop2.LinkTarget = "/real/other.bin";
+                return Task.CompletedTask;
+            });
 
             var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(result.Cancelled);
@@ -1693,14 +1647,7 @@ public class MockSlowTransferTests : IDisposable
             var hop2 = provider.AddSymlink("/links/hop2", "/real/dir", isDirectory: true);
             provider.AddSymlink("/links/hop1", "/links/hop2", isDirectory: true);
 
-            var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var collector = new SyncProgressCollector(r =>
-            {
-                if (!r.Completed && r.BytesDone > 0)
-                {
-                    transferStarted.TrySetResult();
-                }
-            });
+            using var gate = new MidTransferMutationGate();
 
             var transferTask = provider.TransferFiles(new TransferRequest
             {
@@ -1708,10 +1655,13 @@ public class MockSlowTransferTests : IDisposable
                 TargetDirectory = "/dst",
                 Kind = TransferKind.Move,
                 FollowSymlinks = true,
-            }, collector);
+            }, gate.Collector);
 
-            await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            hop2.LinkTarget = "/real/other";
+            await gate.RunMidTransferAsync(() =>
+            {
+                hop2.LinkTarget = "/real/other";
+                return Task.CompletedTask;
+            });
 
             var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(result.Cancelled);
@@ -1750,14 +1700,7 @@ public class MockSlowTransferTests : IDisposable
             provider.AddSymlink("/links/hop2", "/real/dir", isDirectory: true);
             provider.AddSymlink("/links/hop1", "/links/hop2", isDirectory: true);
 
-            var transferStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var collector = new SyncProgressCollector(r =>
-            {
-                if (!r.Completed && r.BytesDone > 0)
-                {
-                    transferStarted.TrySetResult();
-                }
-            });
+            using var gate = new MidTransferMutationGate();
 
             var transferTask = provider.TransferFiles(new TransferRequest
             {
@@ -1765,10 +1708,12 @@ public class MockSlowTransferTests : IDisposable
                 TargetDirectory = "/dst",
                 Kind = TransferKind.Move,
                 FollowSymlinks = true,
-            }, collector);
+            }, gate.Collector);
 
-            await transferStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/hop2"] });
+            await gate.RunMidTransferAsync(async () =>
+            {
+                await provider.DeleteFiles(new DeleteRequest { FullPaths = ["/links/hop2"] });
+            });
 
             var result = await transferTask.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(result.Cancelled);

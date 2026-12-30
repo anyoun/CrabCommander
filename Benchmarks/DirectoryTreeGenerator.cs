@@ -78,6 +78,7 @@ public static class DirectoryTreeGenerator
 		var random = new Random(seed);
 		var bytes = 0L;
 		var names = new HashSet<string>(fileCount, StringComparer.Ordinal);
+		var entries = new (string Path, long Size, DateTime Stamp)[fileCount];
 
 		for (var i = 0; i < fileCount; i++)
 		{
@@ -90,25 +91,27 @@ public static class DirectoryTreeGenerator
 			var path = Path.Combine(directory, name);
 			var size = Sizes[random.Next(Sizes.Length)];
 			var stamp = Stamp.AddSeconds(i % 86400);
+			entries[i] = (path, size, stamp);
+			bytes += size;
+		}
 
-			using (SafeFileHandle handle = File.OpenHandle(
+		Parallel.For(0, entries.Length, i =>
+		{
+			var (path, size, stamp) = entries[i];
+			using SafeFileHandle handle = File.OpenHandle(
 				path,
 				FileMode.Create,
 				FileAccess.Write,
 				FileShare.None,
-				FileOptions.None))
+				FileOptions.None);
+			if (size > 0)
 			{
-				if (size > 0)
-				{
-					// The file only has to exist with a size: nothing reads its contents here.
-					RandomAccess.SetLength(handle, size);
-				}
-
-				File.SetLastWriteTimeUtc(handle, stamp);
+				// The file only has to exist with a size: nothing reads its contents here.
+				RandomAccess.SetLength(handle, size);
 			}
 
-			bytes += size;
-		}
+			File.SetLastWriteTimeUtc(handle, stamp);
+		});
 
 		return new Corpus(directory, names.Count, bytes);
 	}

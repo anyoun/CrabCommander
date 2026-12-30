@@ -191,6 +191,17 @@ public class PreviewerPlatformSandboxTests : IDisposable
         Assert.True(roIndex >= 0, "Worker directory must be mounted read-only.");
 
         var dashIndex = muxArgs.ToList().IndexOf("--");
+        var remountRoIndex = -1;
+        for (var i = roIndex + 3; i < muxArgs.Count - 1; i++)
+        {
+            if (muxArgs[i] == "--remount-ro" && muxArgs[i + 1] == "/")
+            {
+                remountRoIndex = i;
+                break;
+            }
+        }
+        Assert.True(remountRoIndex >= 0 && remountRoIndex < dashIndex, "Ephemeral root tmpfs must be remounted read-only after binds and before '--'.");
+
         Assert.True(dashIndex > 0 && dashIndex + 2 < muxArgs.Count);
         Assert.Equal("/opt/dotnet/dotnet", muxArgs[dashIndex + 1]);
         Assert.Equal("/app/worker/Decoder.Worker.dll", muxArgs[dashIndex + 2]);
@@ -411,6 +422,47 @@ public class PreviewerPlatformSandboxTests : IDisposable
     public async Task LinuxBwrap_BatchThumbnailPipeline_GeneratesWebpThumbnails()
     {
         await AssertBatchThumbnailsWorkAsync(new LinuxBwrapLauncher());
+    }
+
+    [LinuxBwrapSandboxFact]
+    public async Task LinuxBwrap_SpawnFromEphemeralThread_SurvivesCallerThreadExit()
+    {
+        var spec = SandboxLauncherFactory.ResolveWorkerSpec();
+        Assert.NotNull(spec);
+        var launcher = new LinuxBwrapLauncher();
+        Assert.True(launcher.Probe(spec!).IsSupported);
+
+        WorkerSession? session = null;
+        Exception? spawnError = null;
+        var callerThread = new Thread(() =>
+        {
+            try
+            {
+                session = new WorkerSession(launcher, spec!);
+            }
+            catch (Exception ex)
+            {
+                spawnError = ex;
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Ephemeral-Bwrap-Caller",
+        };
+        callerThread.Start();
+        callerThread.Join();
+
+        Assert.Null(spawnError);
+        Assert.NotNull(session);
+
+        await using (session!)
+        {
+            // Give the kernel time to deliver PR_SET_PDEATHSIG(SIGKILL) if bound to callerThread.
+            await Task.Delay(150);
+            await session.WaitForReadyAsync();
+            var hello = await session.HelloAsync();
+            Assert.Contains("text", hello.Capabilities);
+        }
     }
 
     // -------------------------------------------------------------------------

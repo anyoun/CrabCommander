@@ -15,7 +15,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace CrabCommander.Common.Preview;
 
@@ -59,6 +62,8 @@ public sealed class LinuxBwrapLauncher : ISandboxLauncher
                 "--proc", "/proc",
             };
             AddReadOnlySystemBinds(probeArgs);
+            probeArgs.Add("--remount-ro");
+            probeArgs.Add("/");
             var probeCmd = File.Exists("/bin/true") ? "/bin/true" : "/usr/bin/true";
             if (!File.Exists(probeCmd))
             {
@@ -183,8 +188,7 @@ public sealed class LinuxBwrapLauncher : ISandboxLauncher
             psi.ArgumentList.Add(arg);
         }
 
-        var proc = Process.Start(psi)
-            ?? throw new InvalidOperationException("Failed to launch sandboxed Decoder.Worker via bwrap.");
+        var proc = StartOnDedicatedThread(psi);
 
         if (spec.BelowNormalPriority)
         {
@@ -193,6 +197,53 @@ public sealed class LinuxBwrapLauncher : ISandboxLauncher
 
         return new ProcessSandboxedProcess(proc);
     }
+
+    // bwrap --die-with-parent sets prctl(PR_SET_PDEATHSIG, SIGKILL), which Linux delivers when the
+    // *spawning OS thread* exits — not when the whole parent process exits. Spawning from a single
+    // long-lived background thread prevents premature SIGKILL (137) when ThreadPool workers retire,
+    // while still killing sandboxed children if the parent process itself exits or crashes.
+    private sealed class DedicatedSpawner
+    {
+        private readonly BlockingCollection<(ProcessStartInfo StartInfo, TaskCompletionSource<Process> Completion)> _queue = new();
+
+        public DedicatedSpawner()
+        {
+            var thread = new Thread(RunLoop)
+            {
+                IsBackground = true,
+                Name = "CrabCommander-BwrapSpawner",
+            };
+            thread.Start();
+        }
+
+        public Process Start(ProcessStartInfo psi)
+        {
+            var tcs = new TaskCompletionSource<Process>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _queue.Add((psi, tcs));
+            return tcs.Task.GetAwaiter().GetResult();
+        }
+
+        private void RunLoop()
+        {
+            foreach (var (psi, tcs) in _queue.GetConsumingEnumerable())
+            {
+                try
+                {
+                    var proc = Process.Start(psi)
+                        ?? throw new InvalidOperationException("Failed to launch sandboxed Decoder.Worker via bwrap.");
+                    tcs.TrySetResult(proc);
+                }
+                catch (Exception ex)
+                {
+                    tcs.TrySetException(ex);
+                }
+            }
+        }
+    }
+
+    private static readonly Lazy<DedicatedSpawner> Spawner = new(() => new DedicatedSpawner());
+
+    private static Process StartOnDedicatedThread(ProcessStartInfo psi) => Spawner.Value.Start(psi);
 
     public static IReadOnlyList<string> BuildArguments(WorkerLaunchSpec spec)
     {
@@ -229,6 +280,11 @@ public sealed class LinuxBwrapLauncher : ISandboxLauncher
             args.Add("DOTNET_ROOT");
             args.Add(dotnetRoot);
         }
+
+        // Lock down the ephemeral root tmpfs (including synthetic parent directories such as
+        // /home/runner when WorkerDirectory lives under $HOME) without affecting sub-mounts like /tmp.
+        args.Add("--remount-ro");
+        args.Add("/");
 
         args.Add("--setenv");
         args.Add("DOTNET_BUNDLE_EXTRACT_BASE_DIR");

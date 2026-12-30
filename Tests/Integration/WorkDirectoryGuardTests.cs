@@ -44,6 +44,9 @@ public sealed class WorkDirectoryGuardTests : IDisposable
 	[Fact]
 	public void WorldWritableDirectory_IsNotPrivate()
 	{
+		if (OperatingSystem.IsWindows())
+			return;
+
 		var path = CreateScratchDirectory(WorldWritable);
 
 		Assert.False(WorkDirectoryGuard.IsPrivate(path));
@@ -52,6 +55,9 @@ public sealed class WorkDirectoryGuardTests : IDisposable
 	[Fact]
 	public void PrivateDirectoryBelowWorldWritableParent_IsNotPrivate()
 	{
+		if (OperatingSystem.IsWindows())
+			return;
+
 		var parent = CreateScratchDirectory(WorldWritable);
 		var child = Path.Combine(parent, "child");
 		System.IO.Directory.CreateDirectory(child);
@@ -64,6 +70,9 @@ public sealed class WorkDirectoryGuardTests : IDisposable
 	[Fact]
 	public void Find_SkipsCandidatesReachedThroughWorldWritablePaths()
 	{
+		if (OperatingSystem.IsWindows())
+			return;
+
 		var worldWritable = CreateScratchDirectory(WorldWritable);
 		var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
@@ -92,6 +101,9 @@ public sealed class WorkDirectoryGuardTests : IDisposable
 	[Fact]
 	public void Find_ReturnsNullWhenNoCandidateIsPrivate()
 	{
+		if (OperatingSystem.IsWindows())
+			return;
+
 		var worldWritable = CreateScratchDirectory(WorldWritable);
 
 		Assert.Null(WorkDirectoryGuard.Find([worldWritable, Path.Combine(worldWritable, "does-not-exist")]));
@@ -116,6 +128,7 @@ public sealed class WorkDirectoryGuardTests : IDisposable
 		}
 	}
 
+	[System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
 	private string CreateScratchDirectory(UnixFileMode mode)
 	{
 		var path = Path.Combine(_scratch, Guid.NewGuid().ToString("N"));

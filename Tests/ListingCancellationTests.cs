@@ -187,9 +187,12 @@ public class ListingCancellationTests : IDisposable
     [ServerHostFact(Timeout = 30000)]
     public async Task FileGrpcClientAndServer_OverRealUdsMtls_CancelCleanlyWithoutHangingOrCrashingServer()
     {
-        var socketDir = Path.Combine("/tmp", $"cc-uds-cancel-{Guid.NewGuid():N}");
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-cancel-{Guid.NewGuid():N}"[..20]);
         System.IO.Directory.CreateDirectory(socketDir);
-        var socketPath = Path.Combine(socketDir, "test.sock");
+        var socketPath = Path.Combine(socketDir, "s.sock");
         var blockingProvider = new BlockingListingProvider();
 
         try

@@ -296,9 +296,9 @@ public sealed class DropbearServerFixture : IAsyncLifetime
 		{
 			$"Port {port}",
 			$"ListenAddress {host}",
-			$"HostKey {hostKeyPath}",
-			$"PidFile {pidPath}",
-			$"AuthorizedKeysFile {authorizedKeysPath}",
+			$"HostKey \"{hostKeyPath}\"",
+			$"PidFile \"{pidPath}\"",
+			$"AuthorizedKeysFile \"{authorizedKeysPath}\"",
 			"StrictModes no",
 			"UsePAM no",
 			"PasswordAuthentication no",

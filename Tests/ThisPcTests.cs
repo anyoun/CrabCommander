@@ -1242,7 +1242,12 @@ public class ThisPcTests : IDisposable
             ],
         };
 
-        var socketPath = Path.Combine("/tmp", $"cc-thispc-{Guid.NewGuid():N}.sock");
+        var socketDir = ChannelHelper.ChooseSocketDirectory(
+            Path.GetTempPath(),
+            OperatingSystem.IsWindows() ? Path.GetTempPath() : "/tmp",
+            $"cc-thispc-{Guid.NewGuid():N}"[..20]);
+        System.IO.Directory.CreateDirectory(socketDir);
+        var socketPath = Path.Combine(socketDir, "s.sock");
         try
         {
             using var certs = EphemeralCertificateSet.Generate();
@@ -1287,9 +1292,9 @@ public class ThisPcTests : IDisposable
         {
             try
             {
-                if (File.Exists(socketPath))
+                if (System.IO.Directory.Exists(socketDir))
                 {
-                    File.Delete(socketPath);
+                    System.IO.Directory.Delete(socketDir, recursive: true);
                 }
             }
             catch

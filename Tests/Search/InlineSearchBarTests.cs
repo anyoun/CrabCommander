@@ -596,7 +596,7 @@ public sealed class InlineSearchBarTests
         var result = _avalonia.OnUiThread(() =>
         {
             var provider = new InMemoryFileProvider();
-            using var main = new MainViewModel(provider, new NoopDisposable(), new PathBarTestHelpers.RecordingDialogService(), null, null);
+            using var main = new MainViewModel(provider, new NoopDisposable(), new PathBarTestHelpers.RecordingDialogService(), null, null, alreadyConnected: true);
             var bar = new InlineSearchBarView { DataContext = main.Left, Width = 800, Height = 60 };
             var window = new Window { Content = bar, Width = 800, Height = 80 };
             window.Show();

@@ -39,8 +39,16 @@ public sealed class SpotlightLiveMacTests
     private static bool IsStrictLiveMode =>
         string.Equals(Environment.GetEnvironmentVariable("CRABCOMMANDER_LIVE_SPOTLIGHT"), "1", StringComparison.Ordinal);
 
+    private static bool SkipLiveIndexers =>
+        string.Equals(Environment.GetEnvironmentVariable("CRABCOMMANDER_SKIP_LIVE_INDEXERS"), "1", StringComparison.Ordinal);
+
     private static async Task<bool> EnsureSpotlightReadyOrSkipAsync(SpotlightAdapter adapter)
     {
+        if (SkipLiveIndexers && !IsStrictLiveMode)
+        {
+            return false;
+        }
+
         var status = await adapter.ProbeAsync(new SearchProbeOptions(ForceRefresh: true));
         if (status.IsAvailable)
         {

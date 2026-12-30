@@ -278,6 +278,12 @@ public sealed class SearchRouterAndProbeTests
             return;
         }
 
+        if (string.Equals(Environment.GetEnvironmentVariable("CRABCOMMANDER_SKIP_LIVE_INDEXERS"), "1", StringComparison.Ordinal)
+            && !string.Equals(Environment.GetEnvironmentVariable("CRABCOMMANDER_LIVE_PLOCATE"), "1", StringComparison.Ordinal))
+        {
+            return;
+        }
+
         var adapter = new PlocateAdapter();
         var status = await adapter.ProbeAsync(new SearchProbeOptions());
         if (!status.IsAvailable)

@@ -272,6 +272,45 @@ public class MainViewModelTests
         }
     }
 
+    [Fact]
+    public void HandleConnectionResult_DoesNotOverwriteExistingListingOrActiveInlineSearch()
+    {
+        var now = Timestamp.FromDateTime(new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc));
+        var provider = new FakeFileProvider([]);
+        var vm = CreateViewModel(provider);
+
+        try
+        {
+            vm.Left.SetListing(
+                "/workspace/project",
+                [
+                    new FileOrDirectory
+                    {
+                        Name = "Program.cs",
+                        FullPath = "/workspace/project/Program.cs",
+                        LastWriteTime = now,
+                        File = new PlainFile { SizeBytes = 64 },
+                    }
+                ],
+                parentPath: "/workspace");
+            vm.Right.OpenOrFocusInlineSearch(seedContentPrefix: false);
+
+            // Simulate a late Connect().ContinueWithOnUi arrival after explicit pane setup.
+            vm.HandleConnectionResult(Task.CompletedTask);
+
+            Assert.Equal("/workspace/project", vm.Left.CurrentPath);
+            Assert.Contains(vm.Left.Files, f => f.Name == "Program.cs");
+            Assert.True(vm.Right.IsInlineSearchMode);
+        }
+        finally
+        {
+            vm.Dispose();
+        }
+
+        // Calling HandleConnectionResult after disposal must be a safe no-op.
+        vm.HandleConnectionResult(Task.CompletedTask);
+    }
+
     /// <summary>A provider whose batch stops on the second item, to exercise the failure wording.</summary>
     private sealed class FailingFileProvider : FakeFileProvider
     {

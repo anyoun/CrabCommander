@@ -302,6 +302,11 @@ public class MainViewModel : ViewModelBase, IDisposable
 	/// </summary>
 	public void HandleConnectionResult(Task connection)
 	{
+		if (_disposed)
+		{
+			return;
+		}
+
 		IsLoading = false;
 		if (connection.IsFaulted)
 		{
@@ -322,8 +327,15 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 		else
 		{
-			Left.Initialize();
-			Right.Initialize();
+			if (string.IsNullOrEmpty(Left.CurrentPath) && !Left.IsInlineSearchMode)
+			{
+				Left.Initialize();
+			}
+
+			if (string.IsNullOrEmpty(Right.CurrentPath) && !Right.IsInlineSearchMode)
+			{
+				Right.Initialize();
+			}
 		}
 
 		IsServerDisconnected = false;
@@ -575,7 +587,7 @@ public class MainViewModel : ViewModelBase, IDisposable
 			return;
 		}
 
-		if (Dispatcher.UIThread.CheckAccess())
+		if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
 		{
 			RefreshConnectionCrypto();
 		}
@@ -2031,7 +2043,17 @@ public class MainViewModel : ViewModelBase, IDisposable
 	{
 		if (serverHandle is IServerStopped stopped)
 		{
-			stopped.Stopped += (_, _) => Dispatcher.UIThread.Post(() => _ = HandleServerStoppedAsync(stopped));
+			stopped.Stopped += (_, _) =>
+			{
+				if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
+				{
+					_ = HandleServerStoppedAsync(stopped);
+				}
+				else
+				{
+					Dispatcher.UIThread.Post(() => _ = HandleServerStoppedAsync(stopped));
+				}
+			};
 		}
 	}
 
@@ -2184,7 +2206,14 @@ public class MainViewModel : ViewModelBase, IDisposable
 
 					if (remote.IsCertificateExpired(DateTime.UtcNow))
 					{
-						Dispatcher.UIThread.Post(() => _ = RunAutoReconnectAsync(remote, ReconnectTrigger.CertificateExpired, immediateFirstAttempt: true));
+						if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
+						{
+							_ = RunAutoReconnectAsync(remote, ReconnectTrigger.CertificateExpired, immediateFirstAttempt: true);
+						}
+						else
+						{
+							Dispatcher.UIThread.Post(() => _ = RunAutoReconnectAsync(remote, ReconnectTrigger.CertificateExpired, immediateFirstAttempt: true));
+						}
 						break;
 					}
 
@@ -2209,7 +2238,14 @@ public class MainViewModel : ViewModelBase, IDisposable
 						PostHeartbeatUpdate(lastHeartbeatUtc: null, latency: null, missed, timeouts, token, recordSuccess: false);
 						if (missed >= timeouts.MissedHeartbeatsBeforeReconnect)
 						{
-							Dispatcher.UIThread.Post(() => _ = RunAutoReconnectAsync(remote, ReconnectTrigger.HeartbeatFailed));
+							if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
+							{
+								_ = RunAutoReconnectAsync(remote, ReconnectTrigger.HeartbeatFailed);
+							}
+							else
+							{
+								Dispatcher.UIThread.Post(() => _ = RunAutoReconnectAsync(remote, ReconnectTrigger.HeartbeatFailed));
+							}
 							break;
 						}
 					}

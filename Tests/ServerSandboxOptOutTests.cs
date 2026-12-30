@@ -389,7 +389,8 @@ public class ServerSandboxOptOutTests : IDisposable
             settingsService: null,
             themeCatalog: null,
             serverKey: "ssh://neo@host:22",
-            thumbnailCacheRoot: cacheRoot);
+            thumbnailCacheRoot: cacheRoot,
+            alreadyConnected: true);
 
         vm.Left.SetListing("/remote", [photo]);
         vm.Left.SetViewMode(PaneViewMode.Thumbnails);
