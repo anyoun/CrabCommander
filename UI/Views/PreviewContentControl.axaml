@@ -1,0 +1,813 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:preview="clr-namespace:CrabCommander.UI.Preview"
+             xmlns:views="clr-namespace:CrabCommander.UI.Views"
+             mc:Ignorable="d"
+             d:DesignWidth="820"
+             d:DesignHeight="620"
+             x:Class="CrabCommander.UI.Views.PreviewContentControl"
+             x:DataType="preview:PreviewViewModel"
+             Focusable="True"
+             FocusAdorner="{x:Null}">
+    <UserControl.Styles>
+        <Style Selector="Button.toolbarButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.toolbarButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+        <Style Selector="Button.toolbarButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.toolbarButton:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="Button.toolbarButton.active">
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.toolbarButton.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0E7490" />
+        </Style>
+        <Style Selector="Button.toolbarButton.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0E7490" />
+        </Style>
+        <Style Selector="Button.toolbarButton.active Path">
+            <Setter Property="Stroke" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.toolbarButton.active Ellipse">
+            <Setter Property="Stroke" Value="#FFFFFF" />
+        </Style>
+
+        <Style Selector="Border.toolbarGroup">
+            <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
+            <Setter Property="BorderBrush" Value="#2A808080" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="2" />
+        </Style>
+
+        <Style Selector="Border.sandboxBadge">
+            <Setter Property="BorderBrush" Value="#662E9E5B" />
+            <Setter Property="Background" Value="#182E9E5B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="7,2" />
+        </Style>
+        <Style Selector="Border.sandboxBadge.unsandboxed">
+            <Setter Property="BorderBrush" Value="#AAFFB000" />
+            <Setter Property="Background" Value="#24FFB000" />
+        </Style>
+
+        <Style Selector="Button.openActionButton">
+            <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
+            <Setter Property="BorderBrush" Value="#30808080" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.openActionButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+
+        <Style Selector="Button.videoTile">
+            <Setter Property="Background" Value="#18808080" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="2" />
+        </Style>
+        <Style Selector="Button.videoTile /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#18808080" />
+        </Style>
+        <Style Selector="Button.videoTile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E808080" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="{Binding FindGesture}" Command="{Binding ToggleFindCommand}" />
+        <KeyBinding Gesture="F3" Command="{Binding FindNextCommand}" />
+        <KeyBinding Gesture="Shift+F3" Command="{Binding FindPreviousCommand}" />
+        <KeyBinding Gesture="PageUp" Command="{Binding PrevPdfPageCommand}" />
+        <KeyBinding Gesture="PageDown" Command="{Binding NextPdfPageCommand}" />
+        <KeyBinding Gesture="Back" Command="{Binding CloseVideoFrameCommand}" />
+    </UserControl.KeyBindings>
+
+    <Border Background="{DynamicResource SystemRegionBrush}"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+            BorderThickness="1">
+        <DockPanel>
+            <!-- Option A Two-Tier Header & Action Toolbar -->
+            <Border DockPanel.Dock="Top"
+                    Padding="10,6"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                    BorderThickness="0,0,0,1">
+                <StackPanel Spacing="6">
+                    <!-- Row 1: File icon (click to copy path, tooltip shows full name/path) + metadata + sandbox badge (+ X in Ctrl+Q only) -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                            <Button x:Name="CopyPathButton"
+                                    Grid.Column="0"
+                                    Classes="toolbarButton"
+                                    Width="26"
+                                    Height="26"
+                                    Padding="0"
+                                    Click="OnCopyPathClick"
+                                    ToolTip.Tip="{Binding PathTooltipText}"
+                                    Focusable="False">
+                                <Panel>
+                                    <!-- Checkmark after copying path -->
+                                    <Viewbox Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsPathCopied}">
+                                        <Canvas Width="16" Height="16">
+                                            <Path Data="M 3.25,8.5 L 6.5,11.75 L 12.75,4.75"
+                                                  Stroke="#2E9E5B"
+                                                  StrokeThickness="1.8"
+                                                  StrokeLineCap="Round"
+                                                  StrokeJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+
+                                    <!-- File-type icon when not in copied flash state -->
+                                    <Panel IsVisible="{Binding !IsPathCopied}">
+                                        <!-- PDF -->
+                                        <Viewbox Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsPdfIcon}">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 3.5,1.75 H 9.5 L 12.5,4.75 V 14.25 H 3.5 Z M 9.5,1.75 V 4.75 H 12.5 M 5.5,8.5 H 10.5 M 5.5,11 H 9"
+                                                      Stroke="#D9534F"
+                                                      StrokeThickness="1.5"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <!-- Video -->
+                                        <Viewbox Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsVideoIcon}">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 2,3.25 H 14 V 12.75 H 2 Z M 6.5,5.75 L 10.75,8 L 6.5,10.25 Z"
+                                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                      StrokeThickness="1.45"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <!-- Image -->
+                                        <Viewbox Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsImageIcon}">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 2,2.5 H 14 V 13.5 H 2 Z M 2.5,11.5 L 6,8 L 8.5,10.5 L 10.75,8.25 L 13.5,11.5"
+                                                      Stroke="#2E9E5B"
+                                                      StrokeThickness="1.45"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <!-- Archive -->
+                                        <Viewbox Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsArchiveIcon}">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 2,2.75 H 14 V 5.25 H 2 Z M 3,5.25 V 13.25 H 13 V 5.25 M 6.25,8.25 H 9.75"
+                                                      Stroke="#C9A66B"
+                                                      StrokeThickness="1.45"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <!-- Text / Hex -->
+                                        <Viewbox Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsCodeOrTextIcon}">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 5.5,5 L 2.5,8 L 5.5,11 M 10.5,5 L 13.5,8 L 10.5,11 M 9,3.75 L 7,12.25"
+                                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                      StrokeThickness="1.45"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <!-- Generic fallback -->
+                                        <Viewbox Width="14" Height="14" Stretch="Uniform" IsVisible="{Binding IsGenericFileIcon}">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 3.5,1.75 H 9.5 L 12.5,4.75 V 14.25 H 3.5 Z M 9.5,1.75 V 4.75 H 12.5"
+                                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                      StrokeThickness="1.45"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Panel>
+                                </Panel>
+                            </Button>
+
+                            <!-- Floating F3 window: metadata only (filename lives in OS window title) -->
+                            <TextBlock x:Name="FloatingHeaderInfo"
+                                       Grid.Column="1"
+                                       Text="{Binding HeaderMetadataLine}"
+                                       FontSize="12"
+                                       Opacity="0.78"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+
+                            <!-- Embedded Ctrl+Q Quick View: truncated filename + metadata -->
+                            <StackPanel x:Name="QuickViewHeaderInfo"
+                                        Grid.Column="1"
+                                        Spacing="1"
+                                        VerticalAlignment="Center"
+                                        IsVisible="False">
+                                <TextBlock x:Name="QuickViewFileNameText"
+                                           Text="{Binding FileName}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding HeaderMetadataLine}"
+                                           FontSize="11"
+                                           Opacity="0.72"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <Border x:Name="SandboxBadge"
+                                    Classes="sandboxBadge"
+                                    Classes.unsandboxed="{Binding !IsSandboxed}"
+                                    ToolTip.Tip="{Binding SandboxTooltipText}">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <!-- Shield check icon when sandboxed -->
+                                    <Viewbox Width="12" Height="12" Stretch="Uniform" IsVisible="{Binding IsSandboxed}">
+                                        <Canvas Width="16" Height="16">
+                                            <Path Data="M 8,1.75 L 13,3.75 V 7.5 C 13,10.75 10.9,13.15 8,14.25 C 5.1,13.15 3,10.75 3,7.5 V 3.75 Z M 5.75,8 L 7.25,9.5 L 10.25,6.5"
+                                                  Stroke="#2E9E5B"
+                                                  StrokeThickness="1.6"
+                                                  StrokeLineCap="Round"
+                                                  StrokeJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <!-- Warning triangle when unsandboxed / unavailable -->
+                                    <Viewbox Width="12" Height="12" Stretch="Uniform" IsVisible="{Binding !IsSandboxed}">
+                                        <Canvas Width="16" Height="16">
+                                            <Path Data="M 8,2 L 14,13 H 2 Z M 8,6.25 V 9.5 M 8,11.25 V 11.75"
+                                                  Stroke="#E0A100"
+                                                  StrokeThickness="1.6"
+                                                  StrokeLineCap="Round"
+                                                  StrokeJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock x:Name="SandboxBadgeLabel"
+                                               Text="{Binding SandboxBadgeText}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Close button only rendered inside embedded Ctrl+Q Quick View -->
+                            <Button x:Name="CloseQuickViewButton"
+                                    Classes="toolbarButton"
+                                    Width="26"
+                                    Height="26"
+                                    Padding="0"
+                                    IsVisible="False"
+                                    Command="{Binding CloseCommand}"
+                                    ToolTip.Tip="Close Quick View (Ctrl+Q)"
+                                    Focusable="False">
+                                <Viewbox Width="12" Height="12" Stretch="Uniform">
+                                    <Canvas Width="16" Height="16">
+                                        <Path Data="M 4,4 L 12,12 M 12,4 L 4,12"
+                                              Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                              StrokeThickness="1.7"
+                                              StrokeLineCap="Round" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Row 2: Contextual segmented toolbar (fixed-width slots prevent jitter across 50% / 100% / pages) -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Back to 4x4 video tiles arrow + timestamp (visible when single frame is expanded) -->
+                            <Border x:Name="VideoBackGroup"
+                                    Classes="toolbarGroup"
+                                    Margin="0,0,6,0"
+                                    IsVisible="{Binding IsVideoFrameExpanded}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Button x:Name="VideoBackButton"
+                                            Classes="toolbarButton"
+                                            Height="24"
+                                            MinHeight="24"
+                                            Padding="6,2"
+                                            Command="{Binding CloseVideoFrameCommand}"
+                                            ToolTip.Tip="Back to thumbnails (Esc / Backspace)"
+                                            Focusable="False">
+                                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                            <Viewbox Width="13" Height="13" Stretch="Uniform">
+                                                <Canvas Width="16" Height="16">
+                                                    <Path Data="M 8,3.5 L 3.5,8 L 8,12.5 M 3.8,8 L 12.5,8"
+                                                          Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                          StrokeThickness="1.65"
+                                                          StrokeLineCap="Round"
+                                                          StrokeJoin="Round" />
+                                                </Canvas>
+                                            </Viewbox>
+                                            <TextBlock Text="Tiles" FontSize="11" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Text="{Binding ExpandedVideoTimestampLabel}"
+                                               FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                               FontSize="11"
+                                               Opacity="0.8"
+                                               Margin="2,0,4,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- PDF pager -->
+                            <Border x:Name="PdfPagerGroup"
+                                    Classes="toolbarGroup"
+                                    Margin="0,0,6,0"
+                                    IsVisible="{Binding IsPdfMode}">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button x:Name="PdfPrevButton"
+                                            Classes="toolbarButton"
+                                            Width="24"
+                                            Height="24"
+                                            MinHeight="24"
+                                            Padding="0"
+                                            Command="{Binding PrevPdfPageCommand}"
+                                            ToolTip.Tip="Previous page (PageUp)"
+                                            Focusable="False">
+                                        <Viewbox Width="12" Height="12" Stretch="Uniform">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 10,3.5 L 5.5,8 L 10,12.5"
+                                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                      StrokeThickness="1.65"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Button>
+                                    <TextBlock Text="{Binding PdfPageShortLabel}"
+                                               Width="56"
+                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                               FontSize="11" />
+                                    <Button x:Name="PdfNextButton"
+                                            Classes="toolbarButton"
+                                            Width="24"
+                                            Height="24"
+                                            MinHeight="24"
+                                            Padding="0"
+                                            Command="{Binding NextPdfPageCommand}"
+                                            ToolTip.Tip="Next page (PageDown)"
+                                            Focusable="False">
+                                        <Viewbox Width="12" Height="12" Stretch="Uniform">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 6,3.5 L 10.5,8 L 6,12.5"
+                                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                      StrokeThickness="1.65"
+                                                      StrokeLineCap="Round"
+                                                      StrokeJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Find toggle -->
+                            <Button x:Name="FindToggleButton"
+                                    Classes="toolbarButton"
+                                    Classes.active="{Binding IsFindBarOpen}"
+                                    Height="26"
+                                    MinHeight="26"
+                                    Padding="7,2"
+                                    Margin="0,0,4,0"
+                                    Command="{Binding ToggleFindCommand}"
+                                    IsVisible="{Binding IsFindSupported}"
+                                    ToolTip.Tip="{Binding FindPlaceholder}"
+                                    Focusable="False">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <Viewbox Width="13" Height="13" Stretch="Uniform">
+                                        <Canvas Width="16" Height="16">
+                                            <Ellipse Canvas.Left="2.75" Canvas.Top="2.75" Width="8.5" Height="8.5"
+                                                     Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                     StrokeThickness="1.55" />
+                                            <Path Data="M 10.25,10.25 L 13.5,13.5"
+                                                  Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                  StrokeThickness="1.65"
+                                                  StrokeLineCap="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Find" FontSize="11" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Icon-only Hex View toggle (0x badge glyph) -->
+                            <Button x:Name="HexToggleButton"
+                                    Classes="toolbarButton"
+                                    Classes.active="{Binding IsHexMode}"
+                                    Width="28"
+                                    Height="26"
+                                    MinHeight="26"
+                                    Padding="0"
+                                    Margin="0,0,6,0"
+                                    Command="{Binding ToggleHexModeCommand}"
+                                    IsVisible="{Binding HasActiveFile}"
+                                    ToolTip.Tip="Toggle Hex View"
+                                    Focusable="False">
+                                <Viewbox Width="15" Height="15" Stretch="Uniform">
+                                    <Canvas Width="16" Height="16">
+                                        <Path Data="M 2.5,3 H 13.5 C 14.05,3 14.5,3.45 14.5,4 V 12 C 14.5,12.55 14.05,13 13.5,13 H 2.5 C 1.95,13 1.5,12.55 1.5,12 V 4 C 1.5,3.45 1.95,3 2.5,3 Z"
+                                              Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                              StrokeThickness="1.35" />
+                                        <Ellipse Canvas.Left="3.8" Canvas.Top="5.5" Width="3.5" Height="5"
+                                                 Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                 StrokeThickness="1.35" />
+                                        <Path Data="M 9,6 L 11.75,10 M 11.75,6 L 9,10"
+                                              Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                              StrokeThickness="1.45"
+                                              StrokeLineCap="Round" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Button>
+
+                            <!-- Segmented Zoom controls (fixed-width label keeps 50% / 100% / Fit steady) -->
+                            <Border x:Name="ZoomControlGroup"
+                                    Classes="toolbarGroup"
+                                    Margin="0,0,6,0"
+                                    IsVisible="{Binding IsZoomableMode}">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button x:Name="ZoomOutButton"
+                                            Classes="toolbarButton"
+                                            Width="24"
+                                            Height="24"
+                                            MinHeight="24"
+                                            Padding="0"
+                                            Command="{Binding ZoomOutCommand}"
+                                            ToolTip.Tip="Zoom Out"
+                                            Focusable="False">
+                                        <Viewbox Width="12" Height="12" Stretch="Uniform">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 3.5,8 H 12.5"
+                                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                      StrokeThickness="1.7"
+                                                      StrokeLineCap="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Button>
+                                    <Button x:Name="ZoomLabelButton"
+                                            Classes="toolbarButton"
+                                            Classes.active="{Binding IsFitToWindow}"
+                                            Content="{Binding ZoomLabel}"
+                                            Command="{Binding FitToWindowCommand}"
+                                            Width="54"
+                                            Height="24"
+                                            MinHeight="24"
+                                            Padding="0"
+                                            FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                            FontSize="11"
+                                            ToolTip.Tip="Fit to window"
+                                            Focusable="False" />
+                                    <Button x:Name="ActualSizeButton"
+                                            Classes="toolbarButton"
+                                            Classes.active="{Binding IsActualSizeActive}"
+                                            Content="1:1"
+                                            Command="{Binding ActualSizeCommand}"
+                                            Width="34"
+                                            Height="24"
+                                            MinHeight="24"
+                                            Padding="0"
+                                            FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                            FontSize="11"
+                                            ToolTip.Tip="Actual Size (1:1)"
+                                            Focusable="False" />
+                                    <Button x:Name="ZoomInButton"
+                                            Classes="toolbarButton"
+                                            Width="24"
+                                            Height="24"
+                                            MinHeight="24"
+                                            Padding="0"
+                                            Command="{Binding ZoomInCommand}"
+                                            ToolTip.Tip="Zoom In"
+                                            Focusable="False">
+                                        <Viewbox Width="12" Height="12" Stretch="Uniform">
+                                            <Canvas Width="16" Height="16">
+                                                <Path Data="M 8,3.5 V 12.5 M 3.5,8 H 12.5"
+                                                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                      StrokeThickness="1.7"
+                                                      StrokeLineCap="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </WrapPanel>
+
+                        <!-- Right-aligned Open external button -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="OpenInPlayerButton"
+                                    Classes="openActionButton"
+                                    Command="{Binding OpenExternallyCommand}"
+                                    IsVisible="{Binding CanOpenVideoExternally}"
+                                    ToolTip.Tip="Open video in external player"
+                                    Focusable="False">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Viewbox Width="12" Height="12" Stretch="Uniform">
+                                        <Canvas Width="16" Height="16">
+                                            <Path Data="M 9.5,2.5 H 13.5 V 6.5 M 13.25,2.75 L 7.5,8.5 M 12.5,9.5 V 13.5 H 3.5 V 4.5 H 7.5"
+                                                  Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                  StrokeThickness="1.55"
+                                                  StrokeLineCap="Round"
+                                                  StrokeJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock x:Name="OpenExternallyFullLabel" Text="Open in Player" FontSize="11" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="OpenExternallyCompactLabel" Text="Player" FontSize="11" VerticalAlignment="Center" IsVisible="False" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="OpenExternallyButton"
+                                    Classes="openActionButton"
+                                    Command="{Binding OpenExternallyCommand}"
+                                    IsVisible="{Binding CanOpenNonVideoExternally}"
+                                    ToolTip.Tip="Open with default application"
+                                    Focusable="False">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <Viewbox Width="12" Height="12" Stretch="Uniform">
+                                        <Canvas Width="16" Height="16">
+                                            <Path Data="M 9.5,2.5 H 13.5 V 6.5 M 13.25,2.75 L 7.5,8.5 M 12.5,9.5 V 13.5 H 3.5 V 4.5 H 7.5"
+                                                  Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                                  StrokeThickness="1.55"
+                                                  StrokeLineCap="Round"
+                                                  StrokeJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Open" FontSize="11" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Unsandboxed warning strip -->
+            <Border DockPanel.Dock="Top"
+                    IsVisible="{Binding IsUnsandboxedWarningVisible}"
+                    Background="#44FFB000"
+                    BorderBrush="#BBFFB000"
+                    BorderThickness="0,0,0,1"
+                    Padding="10,4">
+                <TextBlock Text="Warning: OS preview sandbox unavailable; running unsandboxed worker per user opt-in."
+                           FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Ctrl+F Find bar -->
+            <Border DockPanel.Dock="Top"
+                    IsVisible="{Binding IsFindBarOpen}"
+                    Background="{DynamicResource SystemControlBackgroundAltMediumLowBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="8,4">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBox x:Name="FindBox"
+                             Width="220"
+                             PlaceholderText="{Binding FindPlaceholder}"
+                             Text="{Binding SearchQuery, Mode=TwoWay}" />
+                    <Button Content="Prev" Command="{Binding FindPreviousCommand}" Padding="6,2" FontSize="11" />
+                    <Button Content="Next" Command="{Binding FindNextCommand}" Padding="6,2" FontSize="11" />
+                    <TextBlock Text="{Binding SearchStatusText}" VerticalAlignment="Center" FontSize="11" Opacity="0.8" />
+                    <Button Content="×" Command="{Binding CloseFindCommand}" Padding="6,2" FontSize="11" />
+                </StackPanel>
+            </Border>
+
+            <!-- Main body -->
+            <Grid>
+                <!-- Loading indicator -->
+                <StackPanel IsVisible="{Binding IsLoading}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                    <ProgressBar IsIndeterminate="True" Width="180" />
+                    <TextBlock Text="Decoding preview in sandbox..." HorizontalAlignment="Center" Opacity="0.75" />
+                </StackPanel>
+
+                <!-- Error / Sandbox unavailable (reuses standard ErrorPanelView) -->
+                <Border IsVisible="{Binding HasError}"
+                        MaxWidth="680"
+                        MaxHeight="480"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <views:ErrorPanelView DataContext="{Binding ErrorPanel}" />
+                </Border>
+
+                <!-- Fallback info -->
+                <TextBlock IsVisible="{Binding IsFallbackMode}"
+                           Text="{Binding FallbackMessage}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           TextAlignment="Center" TextWrapping="Wrap" Margin="24" Opacity="0.8" />
+
+                <!-- Text viewer -->
+                <DockPanel IsVisible="{Binding IsTextMode}">
+                    <Border DockPanel.Dock="Bottom"
+                            IsVisible="{Binding CanLoadMoreText}"
+                            Padding="8,4"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                            BorderThickness="0,1,0,0">
+                        <Button Content="Load more..." Command="{Binding LoadMoreTextCommand}" HorizontalAlignment="Center" />
+                    </Border>
+                    <TextBox x:Name="PreviewTextBox"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             Text="{Binding DisplayText, Mode=OneWay}"
+                             SelectionStart="{Binding SelectionStart, Mode=TwoWay}"
+                             SelectionEnd="{Binding SelectionEnd, Mode=TwoWay}"
+                             FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                             FontSize="12"
+                             BorderThickness="0"
+                             Padding="10,8"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                </DockPanel>
+
+                <!-- Hex viewer -->
+                <DockPanel IsVisible="{Binding IsHexMode}">
+                    <Border DockPanel.Dock="Bottom"
+                            IsVisible="{Binding CanLoadMoreText}"
+                            Padding="8,4"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                            BorderThickness="0,1,0,0">
+                        <Button Content="Load more bytes..." Command="{Binding LoadMoreTextCommand}" HorizontalAlignment="Center" />
+                    </Border>
+                    <TextBox IsReadOnly="True"
+                             AcceptsReturn="True"
+                             Text="{Binding DisplayText, Mode=OneWay}"
+                             FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                             FontSize="12"
+                             BorderThickness="0"
+                             Padding="10,8"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                </DockPanel>
+
+                <!-- Image viewer -->
+                <ScrollViewer x:Name="ImageScrollViewer"
+                              IsVisible="{Binding IsImageMode}"
+                              HorizontalScrollBarVisibility="{Binding ImageScrollBarVisibility}"
+                              VerticalScrollBarVisibility="{Binding ImageScrollBarVisibility}">
+                    <Image Source="{Binding PreviewBitmap}"
+                           Stretch="{Binding ImageStretchMode}"
+                           StretchDirection="{Binding ImageStretchDirection}"
+                           RenderOptions.BitmapInterpolationMode="HighQuality"
+                           Width="{Binding ImageRenderWidth}"
+                           Height="{Binding ImageRenderHeight}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Margin="8" />
+                </ScrollViewer>
+
+                <!-- PDF viewer with normalized text-selection overlay -->
+                <ScrollViewer x:Name="PdfScrollViewer"
+                              IsVisible="{Binding IsPdfMode}"
+                              HorizontalScrollBarVisibility="{Binding ImageScrollBarVisibility}"
+                              VerticalScrollBarVisibility="{Binding ImageScrollBarVisibility}">
+                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
+                        <Image Source="{Binding PreviewBitmap}"
+                               Stretch="{Binding ImageStretchMode}"
+                               StretchDirection="{Binding ImageStretchDirection}"
+                               RenderOptions.BitmapInterpolationMode="HighQuality"
+                               Width="{Binding ImageRenderWidth}"
+                               Height="{Binding ImageRenderHeight}" />
+                        <views:PdfTextSelectionOverlay x:Name="PdfOverlay"
+                                                       TextRuns="{Binding PdfTextRuns}"
+                                                       SearchQuery="{Binding SearchQuery}"
+                                                       SelectedText="{Binding SelectedPdfText, Mode=TwoWay}"
+                                                       ActiveMatchRunIndex="{Binding ActivePdfMatchRunIndex}" />
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- Video 4x4 thumbnail grid + click-to-expand single-frame viewer -->
+                <Grid IsVisible="{Binding IsVideoMode}">
+                    <!-- 4x4 edge-to-edge thumbnail grid -->
+                    <ScrollViewer x:Name="VideoGridScrollViewer"
+                                  IsVisible="{Binding IsVideoGridVisible}"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="VideoContactSheetItems"
+                                      ItemsSource="{Binding ContactSheetFrames}"
+                                      Margin="2.5">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="{Binding VideoGridColumns}"
+                                                 HorizontalAlignment="Center"
+                                                 VerticalAlignment="Center" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="preview:ContactSheetItem">
+                                    <Button Classes="videoTile"
+                                            Command="{Binding SelectCommand}"
+                                            IsEnabled="{Binding IsLoaded}"
+                                            Width="{Binding TileWidth}"
+                                            Height="{Binding TileHeight}"
+                                            Margin="1.5"
+                                            Padding="0"
+                                            BorderThickness="0"
+                                            CornerRadius="2"
+                                            ClipToBounds="True"
+                                            Focusable="False">
+                                        <Grid>
+                                            <Image Source="{Binding Thumbnail}"
+                                                   Stretch="UniformToFill"
+                                                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                            <Border Background="#99000000"
+                                                    CornerRadius="2"
+                                                    Margin="4"
+                                                    Padding="5,1"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Bottom"
+                                                    IsHitTestVisible="False">
+                                                <TextBlock Text="{Binding TimestampLabel}"
+                                                           Foreground="#F5F5F5"
+                                                           FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                                           FontSize="11" />
+                                            </Border>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Enlarged frame viewer (zoomable like image preview; row 2 has back-to-tiles button) -->
+                    <ScrollViewer x:Name="VideoFrameScrollViewer"
+                                  IsVisible="{Binding IsVideoExpandedVisible}"
+                                  HorizontalScrollBarVisibility="{Binding ImageScrollBarVisibility}"
+                                  VerticalScrollBarVisibility="{Binding ImageScrollBarVisibility}">
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
+                            <Image Source="{Binding SelectedContactSheetItem.Thumbnail}"
+                                   IsVisible="{Binding !HasPreviewBitmap}"
+                                   Stretch="{Binding ImageStretchMode}"
+                                   StretchDirection="{Binding ImageStretchDirection}"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                                   Width="{Binding ImageRenderWidth}"
+                                   Height="{Binding ImageRenderHeight}" />
+                            <Image Source="{Binding PreviewBitmap}"
+                                   IsVisible="{Binding HasPreviewBitmap}"
+                                   Stretch="{Binding ImageStretchMode}"
+                                   StretchDirection="{Binding ImageStretchDirection}"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                                   Width="{Binding ImageRenderWidth}"
+                                   Height="{Binding ImageRenderHeight}" />
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Archive entry listing -->
+                <DockPanel IsVisible="{Binding IsArchiveMode}">
+                    <Border DockPanel.Dock="Bottom"
+                            IsVisible="{Binding ArchiveTruncated}"
+                            Padding="8,4"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"
+                            BorderThickness="0,1,0,0">
+                        <TextBlock Text="Archive listing truncated to maximum entries." FontSize="11" Opacity="0.7" HorizontalAlignment="Center" />
+                    </Border>
+                    <ListBox ItemsSource="{Binding ArchiveEntries}" BorderThickness="0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="preview:ArchiveEntryRow">
+                                <Grid ColumnDefinitions="*,90,90,130" Margin="4,1">
+                                    <TextBlock Grid.Column="0" Text="{Binding Path}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontSize="11" Opacity="0.8" HorizontalAlignment="Right" Margin="8,0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding CompressedText}" FontSize="11" Opacity="0.65" HorizontalAlignment="Right" Margin="8,0" />
+                                    <TextBlock Grid.Column="3" Text="{Binding ModifiedText}" FontSize="11" Opacity="0.65" HorizontalAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

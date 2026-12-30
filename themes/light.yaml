@@ -1,0 +1,51 @@
+# Copyright (C) 2023-2026 Will Thomas
+#
+# This file is part of Crab Commander.
+#
+# Crab Commander is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# Crab Commander is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+
+# Crab Commander file list theme.
+# Edit a copy of this file (keep the name or pick a new one) and put it in the
+# themes/ directory next to settings.db to override the shipped themes.
+# All colours are #RRGGBB or #AARRGGBB.
+
+ActiveBackground: '#FFFFFF'     # background of the focused panel
+InactiveBackground: '#D3D3D3'   # background of the other panel
+ActiveForeground: '#000000'     # file names in the focused panel
+InactiveForeground: '#525252'   # file names in the other panel
+SelectedForeground: '#B80000'   # file name of a selected row
+CursorBackground: '#B8E4FA'     # fill behind the cursor row
+CursorOutline: '#005A8D'        # dashed outline around the cursor row
+IsLoadingOverlay: '#4DFFC0CB'   # overlay while a listing is loading (AARRGGBB)
+MatchHighlight: '#66FFC107'   # behind the characters a filter matched (AARRGGBB)
+
+# Colour of each file-type icon, keyed by the FileTypeCategory name. Optional: a category that
+# is not listed keeps the row's text colour.
+Icons:
+  Directory: '#D19A00'
+  Image: '#2E8B57'
+  Video: '#8A2BE2'
+  Audio: '#C71585'
+  Document: '#1E6FA8'
+  Spreadsheet: '#1E7B34'
+  Presentation: '#C1440E'
+  Archive: '#8B6F47'
+  Code: '#6A5ACD'
+  Executable: '#0D7C7B'
+  Library: '#5F7D8C'
+
+FontFamily: 'Nunito'
+FontSize: 12
+RowHeight: 15                   # minimum row height; rows expand automatically if the font is taller
+ColumnPadding: 2

@@ -1,0 +1,418 @@
+# Copyright (C) 2023-2026 Will Thomas
+#
+# This file is part of Crab Commander.
+#
+# Crab Commander is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# Crab Commander is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Semantic version to release (e.g. 0.2.0 or 0.2.0-rc.1)'
+        type: string
+        required: true
+      publish_release:
+        description: 'Publish a GitHub release after packaging and smoke tests'
+        type: boolean
+        default: false
+      draft:
+        description: 'Create the GitHub release as a draft (workflow_dispatch only)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  validate-meta:
+    name: Validate release metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+    steps:
+      - name: Resolve and validate version
+        id: meta
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            raw="$TAG_NAME"
+            if [[ "$raw" != v* ]]; then
+              printf 'Invalid release tag (must start with v): %s\n' "$raw" >&2
+              echo "::error::Release tag must start with 'v'."
+              exit 1
+            fi
+            version="${raw#v}"
+          else
+            raw="$INPUT_VERSION"
+            version="${raw#v}"
+          fi
+          semver_re='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [[ ! "$version" =~ $semver_re ]]; then
+            printf 'Invalid release version input: %s\n' "$raw" >&2
+            echo "::error::Invalid release version. Expected semantic version (e.g. 1.2.3 or 1.2.3-rc.1)."
+            exit 1
+          fi
+          if [[ "$version" == *-* ]]; then
+            is_prerelease="true"
+          else
+            is_prerelease="false"
+          fi
+          {
+            echo "version=${version}"
+            echo "tag=v${version}"
+            echo "is_prerelease=${is_prerelease}"
+          } >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Verify (3-OS CI)
+    needs: validate-meta
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    name: Package release artifacts
+    needs: [validate-meta, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.csproj', '**/packages.lock.json', 'Directory.Build.props', 'Directory.Build.targets', 'nuget.config', 'global.json') }}
+          restore-keys: |
+            nuget-release-${{ runner.os }}-${{ runner.arch }}-
+            nuget-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Install 7-Zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v 7z >/dev/null 2>&1 && ! command -v 7zz >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y p7zip-full
+          fi
+
+      - name: Package release
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate-meta.outputs.version }}
+          RELEASE_API_URL: https://api.github.com/repos/${{ github.repository }}/releases/latest
+        run: |
+          set -euo pipefail
+          dotnet run --project tools/ReleaseBuilder -- \
+            --version "$VERSION" \
+            --rids "osx-arm64,win-x64,win-arm64,linux-x64,linux-arm64" \
+            --linux-rids "linux-x64,linux-arm64" \
+            --release-api-url "$RELEASE_API_URL" \
+            --output dist
+
+      - name: Verify checksums and archive list
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate-meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          expected_rids=(osx-arm64 win-x64 win-arm64 linux-x64 linux-arm64)
+          for rid in "${expected_rids[@]}"; do
+            archive="dist/CrabCommander-${VERSION}-${rid}.zip"
+            if [[ ! -f "$archive" ]]; then
+              echo "::error::Missing expected archive: ${archive}"
+              exit 1
+            fi
+          done
+          if [[ -e "dist/CrabCommander-${VERSION}-osx-x64.zip" ]]; then
+            echo "::error::Unexpected osx-x64 archive present in dist/"
+            exit 1
+          fi
+          actual_count=$(find dist -maxdepth 1 -name 'CrabCommander-*.zip' | wc -l)
+          if [[ "$actual_count" -ne "${#expected_rids[@]}" ]]; then
+            echo "::error::Expected ${#expected_rids[@]} client archives in dist/, found ${actual_count}."
+            exit 1
+          fi
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-artifacts
+          path: |
+            dist/CrabCommander-*.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke-test:
+    name: Smoke test (${{ matrix.name }})
+    needs: [validate-meta, package]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-24.04
+            rid: linux-x64
+          - name: osx-arm64
+            os: macos-15
+            rid: osx-arm64
+          - name: win-x64
+            os: windows-2025
+            rid: win-x64
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-artifacts
+          path: dist
+
+      - name: Smoke test Linux archive
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate-meta.outputs.version }}
+          RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="CrabCommander-${VERSION}-${RID}.zip"
+          FOLDER="CrabCommander-${VERSION}-${RID}"
+          STAGE="smoke/${FOLDER}"
+          (cd dist && grep -F "  ${ARCHIVE}" SHA256SUMS | sha256sum -c -)
+          mkdir -p smoke
+          unzip -q "dist/${ARCHIVE}" -d smoke
+          test -x "${STAGE}/CrabCommander"
+          test -x "${STAGE}/Server.Grpc"
+          test -x "${STAGE}/Decoder.Worker"
+          for doc in COPYING.md THIRD-PARTY-NOTICES.md README-INSTALL.txt; do
+            test -f "${STAGE}/${doc}"
+          done
+          for bundle in linux-x64.tar.zst linux-x64.tar.zst.sha256 linux-arm64.tar.zst linux-arm64.tar.zst.sha256; do
+            test -f "${STAGE}/ServerBinaries/${bundle}"
+          done
+          (cd "${STAGE}/ServerBinaries" && sha256sum -c linux-x64.tar.zst.sha256 linux-arm64.tar.zst.sha256)
+          if ! command -v zstd >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y zstd
+          fi
+          zstd -dc "${STAGE}/ServerBinaries/linux-x64.tar.zst" | tar -tf - >/dev/null
+          zstd -dc "${STAGE}/ServerBinaries/linux-arm64.tar.zst" | tar -tf - >/dev/null
+          "${STAGE}/Server.Grpc" --check-capabilities
+
+      - name: Smoke test macOS archive
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate-meta.outputs.version }}
+          RID: ${{ matrix.rid }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="CrabCommander-${VERSION}-${RID}.zip"
+          FOLDER="CrabCommander-${VERSION}-${RID}"
+          STAGE="smoke/${FOLDER}"
+          (cd dist && grep -F "  ${ARCHIVE}" SHA256SUMS | shasum -a 256 -c -)
+          mkdir -p smoke
+          unzip -q "dist/${ARCHIVE}" -d smoke
+          test -x "${STAGE}/CrabCommander"
+          test -x "${STAGE}/Decoder.Worker"
+          if test -e "${STAGE}/Server.Grpc"; then
+            echo "::error::Unexpected Server.Grpc on macOS"
+            exit 1
+          fi
+          for doc in COPYING.md THIRD-PARTY-NOTICES.md README-INSTALL.txt; do
+            test -f "${STAGE}/${doc}"
+          done
+          for bundle in linux-x64.tar.zst linux-x64.tar.zst.sha256 linux-arm64.tar.zst linux-arm64.tar.zst.sha256; do
+            test -f "${STAGE}/ServerBinaries/${bundle}"
+          done
+          (cd "${STAGE}/ServerBinaries" && shasum -a 256 -c linux-x64.tar.zst.sha256 linux-arm64.tar.zst.sha256)
+
+      - name: Smoke test Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.validate-meta.outputs.version }}
+          RID: ${{ matrix.rid }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = "CrabCommander-$env:VERSION-$env:RID.zip"
+          $folder = "CrabCommander-$env:VERSION-$env:RID"
+          $archivePath = Join-Path 'dist' $archive
+          $sumsLine = Get-Content 'dist/SHA256SUMS' | Where-Object { $_.EndsWith("  $archive", [System.StringComparison]::Ordinal) } | Select-Object -First 1
+          if (-not $sumsLine) { throw "No SHA256SUMS entry found for $archive" }
+          $expectedHash = ($sumsLine -split '\s+')[0].ToLowerInvariant()
+          $actualHash = (Get-FileHash -Algorithm SHA256 -Path $archivePath).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) { throw "SHA-256 mismatch for ${archive}: expected $expectedHash, got $actualHash" }
+          New-Item -ItemType Directory -Force -Path 'smoke' | Out-Null
+          Expand-Archive -Path $archivePath -DestinationPath 'smoke' -Force
+          $stage = Join-Path 'smoke' $folder
+          foreach ($file in @(
+            'CrabCommander.exe',
+            'Server.Grpc.exe',
+            'Decoder.Worker.exe',
+            'COPYING.md',
+            'THIRD-PARTY-NOTICES.md',
+            'README-INSTALL.txt',
+            'ServerBinaries/linux-x64.tar.zst',
+            'ServerBinaries/linux-x64.tar.zst.sha256',
+            'ServerBinaries/linux-arm64.tar.zst',
+            'ServerBinaries/linux-arm64.tar.zst.sha256'
+          )) {
+            $full = Join-Path $stage $file
+            if (-not (Test-Path -PathType Leaf $full)) { throw "Missing expected file: $full" }
+          }
+          foreach ($bundle in @('linux-x64.tar.zst', 'linux-arm64.tar.zst')) {
+            $bundlePath = Join-Path $stage "ServerBinaries/$bundle"
+            $shaLine = Get-Content "$bundlePath.sha256" | Select-Object -First 1
+            $expectedBundleHash = ($shaLine -split '\s+')[0].ToLowerInvariant()
+            $actualBundleHash = (Get-FileHash -Algorithm SHA256 -Path $bundlePath).Hash.ToLowerInvariant()
+            if ($actualBundleHash -ne $expectedBundleHash) { throw "SHA-256 mismatch for ${bundle}: expected $expectedBundleHash, got $actualBundleHash" }
+          }
+          & (Join-Path $stage 'Server.Grpc.exe') --check-capabilities
+          if ($LASTEXITCODE -ne 0) { throw "Server.Grpc.exe --check-capabilities exited with $LASTEXITCODE" }
+
+  publish:
+    name: Attest and publish GitHub release
+    needs: [validate-meta, package, smoke-test]
+    if: github.event_name == 'push' || inputs.publish_release == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-artifacts
+          path: dist
+
+      - name: Verify checksums and archive list
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate-meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          expected_rids=(osx-arm64 win-x64 win-arm64 linux-x64 linux-arm64)
+          for rid in "${expected_rids[@]}"; do
+            archive="dist/CrabCommander-${VERSION}-${rid}.zip"
+            if [[ ! -f "$archive" ]]; then
+              echo "::error::Missing expected archive: ${archive}"
+              exit 1
+            fi
+          done
+          if [[ -e "dist/CrabCommander-${VERSION}-osx-x64.zip" ]]; then
+            echo "::error::Unexpected osx-x64 archive present in dist/"
+            exit 1
+          fi
+          actual_count=$(find dist -maxdepth 1 -name 'CrabCommander-*.zip' | wc -l)
+          if [[ "$actual_count" -ne "${#expected_rids[@]}" ]]; then
+            echo "::error::Expected ${#expected_rids[@]} client archives in dist/, found ${actual_count}."
+            exit 1
+          fi
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'dist/*'
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.validate-meta.outputs.version }}
+          TAG: ${{ needs.validate-meta.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.validate-meta.outputs.is_prerelease }}
+          EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ inputs.draft }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          expected_rids=(osx-arm64 win-x64 win-arm64 linux-x64 linux-arm64)
+          assets=()
+          for rid in "${expected_rids[@]}"; do
+            archive="dist/CrabCommander-${VERSION}-${rid}.zip"
+            if [[ ! -f "$archive" ]]; then
+              echo "::error::Missing expected archive: ${archive}"
+              exit 1
+            fi
+            assets+=("$archive")
+          done
+          if [[ ! -f "dist/SHA256SUMS" ]]; then
+            echo "::error::Missing dist/SHA256SUMS"
+            exit 1
+          fi
+          assets+=("dist/SHA256SUMS")
+          args=("$TAG" "${assets[@]}" --title "CrabCommander $TAG" --generate-notes)
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            args+=(--verify-tag)
+          else
+            args+=(--target "$TARGET_SHA")
+          fi
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            args+=(--prerelease)
+          fi
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$IS_DRAFT" == "true" ]]; then
+            args+=(--draft)
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; updating assets with --clobber."
+            gh release upload "$TAG" "${assets[@]}" --clobber
+            if [[ "$EVENT_NAME" == "push" || "$IS_DRAFT" == "false" ]]; then
+              edit_args=(--draft=false)
+              if [[ "$EVENT_NAME" != "push" ]]; then
+                edit_args+=(--target "$TARGET_SHA")
+              fi
+              if [[ "$IS_PRERELEASE" == "true" ]]; then
+                edit_args+=(--prerelease)
+              else
+                edit_args+=(--prerelease=false)
+              fi
+              gh release edit "$TAG" "${edit_args[@]}"
+            fi
+          else
+            gh release create "${args[@]}"
+          fi

@@ -1,0 +1,273 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:CrabCommander.UI.Views"
+             xmlns:vm="clr-namespace:CrabCommander.UI.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="80"
+             x:Class="CrabCommander.UI.Views.InlineSearchBarView"
+             x:DataType="vm:PaneViewModel"
+             IsVisible="{Binding IsInlineSearchMode}">
+    <UserControl.Styles>
+        <Style Selector="Button.searchBarBtn">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource NavBarForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.searchModeSeg">
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource NavBarForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.searchModeSeg.active">
+            <Setter Property="Background" Value="#0E7490" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="{DynamicResource NavBarBackgroundBrush}"
+            BorderBrush="{DynamicResource NavBarBorderBrush}"
+            BorderThickness="0,0,0,1"
+            TextBlock.Foreground="{DynamicResource NavBarForegroundBrush}">
+        <StackPanel>
+            <!-- Primary 40 px single-row bar -->
+            <Grid Height="40" Margin="6,0" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+                <!-- Search options & history dropdown (magnifying glass + caret) -->
+                <Button x:Name="OptionsMenuButton"
+                        Grid.Column="0"
+                        Classes="searchBarBtn"
+                        ToolTip.Tip="Search options &amp; help (F1)">
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                   FontSize="12"
+                                   Text="&#xf002;" />
+                        <TextBlock Text="▾" FontSize="10" Opacity="0.8" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnOptionsMenuOpening">
+                            <MenuItem x:Name="SubfoldersMenuItem" Header="Include subfolders (default on)" ToggleType="CheckBox" IsChecked="{Binding !SearchBar.IsSubfoldersDisabled}" Click="OnToggleSubfoldersClick" />
+                            <MenuItem x:Name="GitIgnoreMenuItem" Header="Ignore .gitignore rules" ToggleType="CheckBox" IsChecked="{Binding SearchBar.IsGitIgnoreDisabled}" Click="OnToggleGitIgnoreClick" />
+                            <MenuItem x:Name="HiddenMenuItem" Header="Include hidden / dotfiles" ToggleType="CheckBox" IsChecked="{Binding SearchBar.IsHiddenIncluded}" Click="OnToggleHiddenClick" />
+                            <MenuItem x:Name="SymlinksMenuItem" Header="Follow directory symlinks" ToggleType="CheckBox" IsChecked="{Binding SearchBar.IsSymlinksFollowed}" Click="OnToggleSymlinksClick" />
+                            <MenuItem x:Name="CaseSensitiveMenuItem" Header="Case-sensitive matching" ToggleType="CheckBox" IsChecked="{Binding SearchBar.IsCaseSensitive}" Click="OnToggleCaseSensitiveClick" />
+                            <MenuItem x:Name="BinaryMenuItem" Header="Include binary files (content)" ToggleType="CheckBox" IsChecked="{Binding SearchBar.IsBinaryIncluded}" Click="OnToggleBinaryClick" />
+                            <Separator />
+                            <MenuItem x:Name="RecentSearchesMenuItem" Header="Recent Searches" IsEnabled="False" />
+                            <Separator />
+                            <MenuItem Header="Syntax Reference (?) — F1" Click="OnShowReferenceClick" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+
+                <!-- Syntax-highlighted plain-text query box -->
+                <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <views:SyntaxHighlightedSearchBox x:Name="QueryBox"
+                                                      HasValidationError="{Binding Search.Context.HasValidationErrors}"
+                                                      PlaceholderText="Search files or content (e.g. ext:cs content:TODO)..." />
+                    <Popup x:Name="AutocompletePopup"
+                           PlacementTarget="{Binding #QueryBox}"
+                           Placement="BottomEdgeAlignedLeft"
+                           IsOpen="{Binding SearchBar.IsAutocompleteOpen, Mode=TwoWay}"
+                           IsLightDismissEnabled="True">
+                        <Border Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+                                BorderBrush="{DynamicResource DialogBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                MinWidth="260"
+                                MaxHeight="220"
+                                BoxShadow="0 6 18 0 #44000000">
+                            <ListBox x:Name="AutocompleteList"
+                                     Focusable="False"
+                                     ItemsSource="{Binding SearchBar.Suggestions}"
+                                     SelectedIndex="{Binding SearchBar.SelectedSuggestionIndex, Mode=TwoWay}"
+                                     PointerReleased="OnAutocompletePointerReleased">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="vm:SearchAutocompleteItem">
+                                        <Grid ColumnDefinitions="120,*" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0" Text="{Binding DisplayText}" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Description}" FontSize="11" Opacity="0.75" TextTrimming="CharacterEllipsis" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                    <Popup x:Name="ReferenceFlyoutPopup"
+                           PlacementTarget="{Binding #OptionsMenuButton}"
+                           Placement="BottomEdgeAlignedLeft"
+                           IsOpen="{Binding SearchBar.IsReferenceFlyoutOpen, Mode=TwoWay}"
+                           IsLightDismissEnabled="True">
+                        <Border Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+                                BorderBrush="{DynamicResource DialogBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="12"
+                                Width="420"
+                                MaxHeight="340"
+                                BoxShadow="0 8 24 0 #44000000">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Search Syntax Reference (F1)" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock Text="Space = AND · Comma / OR inside a facet · - prefix = exclude" FontSize="11" Opacity="0.8" />
+                                    <ItemsControl ItemsSource="{Binding SearchBar.ReferenceEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:SearchReferenceEntry">
+                                                <Grid ColumnDefinitions="130,*" Margin="0,2">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Syntax}" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="11.5" FontWeight="SemiBold" />
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding Description}" FontSize="11" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Example}" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="10.5" Opacity="0.65" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <!-- Clear query button -->
+                <Button x:Name="ClearQueryButton"
+                        Grid.Column="2"
+                        Classes="searchBarBtn"
+                        Content="⊗"
+                        ToolTip.Tip="Clear search query"
+                        Click="OnClearQueryClick" />
+
+                <!-- Categorized Tag Menu [ + ▾ ] -->
+                <Button x:Name="AddTagButton"
+                        Grid.Column="3"
+                        Classes="searchBarBtn"
+                        Content="+ ▾"
+                        ToolTip.Tip="Insert search tag">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Match" IsEnabled="False" />
+                            <MenuItem Header="name:" Tag="name:" Click="OnInsertTagClick" />
+                            <MenuItem Header="ext:" Tag="ext:" Click="OnInsertTagClick" />
+                            <MenuItem Header="content:" Tag="content:" Click="OnInsertTagClick" />
+                            <MenuItem Header="regex:" Tag="regex:" Click="OnInsertTagClick" />
+                            <Separator />
+                            <MenuItem Header="Filters" IsEnabled="False" />
+                            <MenuItem Header="type:" Tag="type:" Click="OnInsertTagClick" />
+                            <MenuItem Header="size:" Tag="size:" Click="OnInsertTagClick" />
+                            <MenuItem Header="modified:" Tag="modified:" Click="OnInsertTagClick" />
+                            <MenuItem Header="-path:" Tag="-path:" Click="OnInsertTagClick" />
+                            <Separator />
+                            <MenuItem Header="Options" IsEnabled="False" />
+                            <MenuItem Header="hidden:true" Tag="hidden:true " Click="OnInsertTagClick" />
+                            <MenuItem Header="gitignore:false" Tag="gitignore:false " Click="OnInsertTagClick" />
+                            <MenuItem Header="case:true" Tag="case:true " Click="OnInsertTagClick" />
+                            <MenuItem Header="symlinks:true" Tag="symlinks:true " Click="OnInsertTagClick" />
+                            <MenuItem Header="binary:true" Tag="binary:true " Click="OnInsertTagClick" />
+                            <MenuItem Header="subfolders:false" Tag="subfolders:false " Click="OnInsertTagClick" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+
+                <!-- Save Search (Ctrl/Cmd+D) -->
+                <Button x:Name="SaveSearchButton"
+                        Grid.Column="4"
+                        Classes="searchBarBtn"
+                        Content="Save"
+                        ToolTip.Tip="{Binding SearchBar.SaveSearchToolTip}"
+                        Click="OnSaveSearchClick" />
+
+                <!-- Exit Inline Search -->
+                <Button x:Name="DoneSearchButton"
+                        Grid.Column="5"
+                        Classes="searchBarBtn"
+                        Content="Done"
+                        ToolTip.Tip="Exit search and return to folder"
+                        Click="OnDoneClick" />
+            </Grid>
+
+            <!-- Inline red validation alert (themed for light/dark contrast) -->
+            <Border x:Name="ValidationAlertBorder"
+                    IsVisible="{Binding Search.Context.HasValidationErrors}"
+                    Margin="6,0,6,4"
+                    Padding="8,4"
+                    CornerRadius="4"
+                    BorderThickness="1"
+                    BorderBrush="#C62828"
+                    Background="#28C62828">
+                <ItemsControl ItemsSource="{Binding Search.Context.ValidationErrors}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock x:Name="ValidationErrorText" Text="{Binding Message}" FontSize="11.5" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <!-- Subtle 24 px status strip with [Grouped | Flat] toggle -->
+            <Border Height="24"
+                    Padding="8,0"
+                    BorderBrush="{DynamicResource NavBarBorderBrush}"
+                    BorderThickness="0,1,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock x:Name="SearchStatusSummaryText"
+                                   Text="{Binding Search.Context.StatusSummaryText}"
+                                   FontSize="11"
+                                   Opacity="0.85"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="SearchEngineBadgeText"
+                                   Text="{Binding Search.Context.EngineUsed}"
+                                   FontSize="10.5"
+                                   Opacity="0.65"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="GroupedFlatTogglePanel"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="2"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding IsInlineContentSearchMode}">
+                        <Button x:Name="GroupedModeButton"
+                                Classes="searchModeSeg"
+                                Classes.active="{Binding Search.Context.IsGrouped}"
+                                Content="Grouped"
+                                Click="OnGroupedModeClick" />
+                        <Button x:Name="FlatModeButton"
+                                Classes="searchModeSeg"
+                                Classes.active="{Binding !Search.Context.IsGrouped}"
+                                Content="Flat"
+                                Click="OnFlatModeClick" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

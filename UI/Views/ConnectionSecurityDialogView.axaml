@@ -1,0 +1,223 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:CrabCommander.UI.ViewModels"
+        mc:Ignorable="d"
+        x:Class="CrabCommander.UI.Views.ConnectionSecurityDialogView"
+        x:DataType="vm:ConnectionSecurityDialogViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Width="560"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="SecPqcIconBrush" Color="#2E7D32" />
+                    <SolidColorBrush x:Key="SecWarnIconBrush" Color="#D97706" />
+                    <SolidColorBrush x:Key="SecDangerIconBrush" Color="#C62828" />
+                    <SolidColorBrush x:Key="SecWarnCalloutBg" Color="#18D97706" />
+                    <SolidColorBrush x:Key="SecWarnCalloutBorder" Color="#66D97706" />
+                    <SolidColorBrush x:Key="SecDangerCalloutBg" Color="#18C62828" />
+                    <SolidColorBrush x:Key="SecDangerCalloutBorder" Color="#88C62828" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SecPqcIconBrush" Color="#4ADE80" />
+                    <SolidColorBrush x:Key="SecWarnIconBrush" Color="#F59E0B" />
+                    <SolidColorBrush x:Key="SecDangerIconBrush" Color="#F87171" />
+                    <SolidColorBrush x:Key="SecWarnCalloutBg" Color="#22F59E0B" />
+                    <SolidColorBrush x:Key="SecWarnCalloutBorder" Color="#77F59E0B" />
+                    <SolidColorBrush x:Key="SecDangerCalloutBg" Color="#22F87171" />
+                    <SolidColorBrush x:Key="SecDangerCalloutBorder" Color="#88F87171" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="Border.secBadge.pqc TextBlock#SecurityIcon">
+            <Setter Property="Foreground" Value="{DynamicResource SecPqcIconBrush}" />
+        </Style>
+        <Style Selector="Border.secBadge.warning TextBlock#SecurityIcon">
+            <Setter Property="Foreground" Value="{DynamicResource SecWarnIconBrush}" />
+        </Style>
+        <Style Selector="Border.secBadge.danger TextBlock#SecurityIcon">
+            <Setter Property="Foreground" Value="{DynamicResource SecDangerIconBrush}" />
+        </Style>
+
+        <Style Selector="Border.secCallout.warning">
+            <Setter Property="Background" Value="{DynamicResource SecWarnCalloutBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SecWarnCalloutBorder}" />
+        </Style>
+        <Style Selector="Border.secCallout.danger">
+            <Setter Property="Background" Value="{DynamicResource SecDangerCalloutBg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SecDangerCalloutBorder}" />
+        </Style>
+
+        <Style Selector="Border.secCard">
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlTransientBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Grid.Column="0"
+                    Classes="secBadge"
+                    Classes.pqc="{Binding IsPostQuantum}"
+                    Classes.warning="{Binding IsNonPqcWarning}"
+                    Classes.danger="{Binding IsP256Danger}"
+                    VerticalAlignment="Top"
+                    Padding="2,2,0,0">
+                <TextBlock x:Name="SecurityIcon"
+                           Text="{Binding IconGlyph}"
+                           FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                           FontSize="22"
+                           VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="3">
+                <TextBlock Text="{Binding Headline}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Subtitle}"
+                           FontSize="12"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Non-PQC / P-256 Reasons Callout -->
+        <Border Grid.Row="1"
+                Classes="secCallout"
+                Classes.warning="{Binding IsNonPqcWarning}"
+                Classes.danger="{Binding IsP256Danger}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12,8"
+                IsVisible="{Binding HasWarnings}">
+            <ItemsControl ItemsSource="{Binding Warnings}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- Negotiated Methods (2-step for remote) -->
+        <ScrollViewer Grid.Row="2" MaxHeight="360" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+                <Border Classes="secCard" IsVisible="{Binding IsRemote}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Step 1 — SSH Tunnel"
+                                   FontWeight="SemiBold"
+                                   FontSize="12.5" />
+                        <ItemsControl ItemsSource="{Binding SshRows}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="5" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CryptoMethodRow">
+                                    <Grid ColumnDefinitions="155,*" ColumnSpacing="10">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Label}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                        <SelectableTextBlock Grid.Column="1"
+                                                             Text="{Binding Value}"
+                                                             FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                                             FontSize="11.5"
+                                                             TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="secCard" IsVisible="{Binding HasTls}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding MtlsSectionTitle}"
+                                   FontWeight="SemiBold"
+                                   FontSize="12.5" />
+                        <ItemsControl ItemsSource="{Binding TlsRows}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="5" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CryptoMethodRow">
+                                    <Grid ColumnDefinitions="155,*" ColumnSpacing="10">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Label}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+                                        <SelectableTextBlock Grid.Column="1"
+                                                             Text="{Binding Value}"
+                                                             FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                                             FontSize="11.5"
+                                                             TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto">
+            <Button Grid.Column="0"
+                    Content="Copy details"
+                    Click="OnCopyDetails"
+                    Padding="10,6" />
+            <Button Grid.Column="2"
+                    Content="Close"
+                    Command="{Binding CloseCommand}"
+                    IsDefault="True"
+                    IsCancel="True"
+                    Classes="accent"
+                    MinWidth="90"
+                    Padding="16,7"
+                    HorizontalContentAlignment="Center" />
+        </Grid>
+    </Grid>
+</Window>

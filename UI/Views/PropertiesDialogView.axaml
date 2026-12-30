@@ -1,0 +1,166 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        x:Class="CrabCommander.UI.Views.PropertiesDialogView"
+        x:DataType="viewModels:PropertiesDialogViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+        Foreground="{DynamicResource DialogForegroundBrush}"
+        Width="460"
+        SizeToContent="Height"
+        MinWidth="380"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+    <Window.Styles>
+        <Style Selector="Button.inlineCopyBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="5,3" />
+            <Setter Property="MinWidth" Value="24" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogMutedForegroundBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.inlineCopyBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogForegroundBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel>
+        <!-- Header strip -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,10">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Grid.Column="0"
+                        Width="34"
+                        Height="34"
+                        CornerRadius="6"
+                        Background="{DynamicResource DialogCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource DialogBorderBrush}"
+                        BorderThickness="1"
+                        VerticalAlignment="Center">
+                    <TextBlock FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                               FontSize="15"
+                               Foreground="{DynamicResource DialogAccentBrush}"
+                               Text="{Binding IconGlyph}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ItemName}"
+                               FontSize="14.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource DialogForegroundBrush}"
+                               TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Background="{DynamicResource DialogKeycapBackgroundBrush}"
+                                BorderBrush="{DynamicResource DialogKeycapBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="5,1">
+                            <TextBlock Text="{Binding ItemType}"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Footer strip -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="14,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Close"
+                        Command="{Binding CloseCommand}"
+                        IsDefault="True"
+                        IsCancel="True"
+                        MinWidth="80"
+                        Padding="14,5"
+                        HorizontalContentAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- Metadata card -->
+        <Border Margin="14,12"
+                Background="{DynamicResource DialogCardBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,4">
+            <ItemsControl ItemsSource="{Binding Details}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="viewModels:PropertyEntry">
+                        <Border BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                                BorderThickness="0,0,0,1"
+                                Padding="2,6">
+                            <Grid ColumnDefinitions="78,*,Auto" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Label}"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource DialogMutedForegroundBrush}"
+                                           VerticalAlignment="Center" />
+                                <SelectableTextBlock Grid.Column="1"
+                                                     Text="{Binding Value}"
+                                                     FontSize="12"
+                                                     FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                                     IsVisible="{Binding IsMonospace}"
+                                                     Foreground="{DynamicResource DialogForegroundBrush}"
+                                                     TextWrapping="Wrap"
+                                                     VerticalAlignment="Center" />
+                                <SelectableTextBlock Grid.Column="1"
+                                                     Text="{Binding Value}"
+                                                     FontSize="12.5"
+                                                     IsVisible="{Binding !IsMonospace}"
+                                                     Foreground="{DynamicResource DialogForegroundBrush}"
+                                                     TextWrapping="Wrap"
+                                                     VerticalAlignment="Center" />
+                                <Button Grid.Column="2"
+                                        Classes="inlineCopyBtn"
+                                        IsVisible="{Binding CanCopy}"
+                                        Tag="{Binding Value}"
+                                        Click="OnCopyValueClick"
+                                        ToolTip.Tip="Copy path"
+                                        Focusable="False">
+                                    <TextBlock FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                                               FontSize="11"
+                                               Text="&#xf0c5;" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+    </DockPanel>
+</Window>

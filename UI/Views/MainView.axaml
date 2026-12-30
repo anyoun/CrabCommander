@@ -1,0 +1,749 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:v="clr-namespace:CrabCommander.UI.Views"
+             xmlns:themes="clr-namespace:CrabCommander.UI.Themes"
+             xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="CrabCommander.UI.Views.MainView"
+             x:DataType="viewModels:MainViewModel"
+             Icon="/Assets/Icons/CrabCommanderIcon.ico"
+             Title="CrabCommander">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding OpenSettingsCommand}" />
+        <!-- The palette gesture is platform-specific (Cmd+Shift+P on macOS), so the gesture itself comes
+             from the view model instead of being spelled out here. The DataContext these bindings resolve
+             against is the one the nearest control - this window - inherits. -->
+        <KeyBinding Gesture="{Binding PaletteGesture}" Command="{Binding ShowCommandPaletteCommand}" />
+        <KeyBinding Gesture="{Binding JumpToAnywhereGesture}" Command="{Binding ShowJumpToAnywhereCommand}" />
+        <KeyBinding Gesture="{Binding FindFilesGesture}" Command="{Binding FindFilesCommand}" />
+        <KeyBinding Gesture="{Binding FindFilesAlternateGesture}" Command="{Binding FindFilesCommand}" />
+        <KeyBinding Gesture="{Binding FullTextSearchGesture}" Command="{Binding FullTextSearchCommand}" />
+        <KeyBinding Gesture="{Binding NewTabGesture}" Command="{Binding NewTabCommand}" />
+        <KeyBinding Gesture="{Binding CloseTabGesture}" Command="{Binding CloseTabCommand}" />
+        <KeyBinding Gesture="{Binding NextTabGesture}" Command="{Binding NextTabCommand}" />
+        <KeyBinding Gesture="{Binding PreviousTabGesture}" Command="{Binding PreviousTabCommand}" />
+        <KeyBinding Gesture="{Binding MoveTabLeftGesture}" Command="{Binding MoveTabLeftCommand}" />
+        <KeyBinding Gesture="{Binding MoveTabRightGesture}" Command="{Binding MoveTabRightCommand}" />
+        <KeyBinding Gesture="{Binding ReopenClosedTabGesture}" Command="{Binding ReopenClosedTabCommand}" />
+        <KeyBinding Gesture="{Binding SwapPanesGesture}" Command="{Binding SwapPanesCommand}" />
+        <KeyBinding Gesture="{Binding OpenFolderInOppositePaneGesture}" Command="{Binding OpenFolderInOppositePaneCommand}" />
+        <KeyBinding Gesture="{Binding NavigateBackGesture}" Command="{Binding NavigateBackCommand}" />
+        <KeyBinding Gesture="{Binding NavigateForwardGesture}" Command="{Binding NavigateForwardCommand}" />
+        <KeyBinding Gesture="{Binding RefreshGesture}" Command="{Binding RefreshCommand}" />
+        <KeyBinding Gesture="{Binding HistoryGesture}" Command="{Binding ShowHistoryCommand}" />
+        <KeyBinding Gesture="{Binding EditPathGesture}" Command="{Binding EditPathCommand}" />
+        <KeyBinding Gesture="{Binding EditPathAlternateGesture}" Command="{Binding EditPathCommand}" />
+        <KeyBinding Gesture="{Binding ShowBookmarksGesture}" Command="{Binding ShowBookmarksCommand}" />
+        <KeyBinding Gesture="{Binding ToggleBookmarkGesture}" Command="{Binding ToggleBookmarkCommand}" />
+        <KeyBinding Gesture="{Binding LeftDrivePickerGesture}" Command="{Binding ShowLeftDrivePickerCommand}" />
+        <KeyBinding Gesture="{Binding RightDrivePickerGesture}" Command="{Binding ShowRightDrivePickerCommand}" />
+        <KeyBinding Gesture="{Binding ToggleQuickViewGesture}" Command="{Binding ToggleQuickViewCommand}" />
+        <KeyBinding Gesture="{Binding RevealInFolderGesture}" Command="{Binding RevealInFolderCommand}" />
+        <KeyBinding Gesture="{Binding RevealInOppositePaneGesture}" Command="{Binding RevealInOppositePaneCommand}" />
+        <KeyBinding Gesture="{Binding ViewDetailsGesture}" Command="{Binding ViewDetailsCommand}" />
+        <KeyBinding Gesture="{Binding ViewThumbnailsGesture}" Command="{Binding ViewThumbnailsCommand}" />
+        <KeyBinding Gesture="{Binding ViewThumbnailsOverlayGesture}" Command="{Binding ViewThumbnailsOverlayCommand}" />
+        <KeyBinding Gesture="{Binding RenameGesture}" Command="{Binding RenameFileCommand}" />
+        <KeyBinding Gesture="{Binding RenameAlternateGesture}" Command="{Binding RenameFileCommand}" />
+        <KeyBinding Gesture="{Binding PermanentDeleteGesture}" Command="{Binding PermanentDeleteFilesCommand}" />
+        <KeyBinding Gesture="{Binding NewFileAndEditGesture}" Command="{Binding NewFileAndEditCommand}" />
+        <KeyBinding Gesture="{Binding ToggleMenuBarGesture}" Command="{Binding ToggleMenuBarCommand}" />
+    </Window.KeyBindings>
+    <Design.DataContext>
+        <!-- This only sets the DataContext for the previewer in an IDE,
+         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+        <viewModels:DesignTimeMainViewMode />
+    </Design.DataContext>
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="ConnectionBannerReconnectingIcon" Color="#D97706" />
+                    <SolidColorBrush x:Key="ConnectionBannerDisconnectedIcon" Color="#C62828" />
+                    <SolidColorBrush x:Key="ConnectionBannerReconnectedIcon" Color="#2E7D32" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoWarningIcon" Color="#D97706" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoWarningBorder" Color="#99D97706" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoDangerIcon" Color="#C62828" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoDangerBorder" Color="#CC2828" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ConnectionBannerReconnectingIcon" Color="#F59E0B" />
+                    <SolidColorBrush x:Key="ConnectionBannerDisconnectedIcon" Color="#F87171" />
+                    <SolidColorBrush x:Key="ConnectionBannerReconnectedIcon" Color="#4ADE80" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoWarningIcon" Color="#F59E0B" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoWarningBorder" Color="#99F59E0B" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoDangerIcon" Color="#F87171" />
+                    <SolidColorBrush x:Key="ConnectionBannerCryptoDangerBorder" Color="#CCF87171" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="Border.connBanner">
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlTransientBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="BoxShadow" Value="0 4 14 0 #33000000" />
+        </Style>
+        <Style Selector="Border.connBanner.reconnecting TextBlock#ConnectionBannerIcon">
+            <Setter Property="Text" Value="&#xf021;" />
+            <Setter Property="Foreground" Value="{DynamicResource ConnectionBannerReconnectingIcon}" />
+        </Style>
+        <Style Selector="Border.connBanner.reconnected TextBlock#ConnectionBannerIcon">
+            <Setter Property="Text" Value="&#xf058;" />
+            <Setter Property="Foreground" Value="{DynamicResource ConnectionBannerReconnectedIcon}" />
+        </Style>
+        <Style Selector="Border.connBanner.disconnected TextBlock#ConnectionBannerIcon">
+            <Setter Property="Text" Value="&#xe560;" />
+            <Setter Property="Foreground" Value="{DynamicResource ConnectionBannerDisconnectedIcon}" />
+        </Style>
+        <Style Selector="Border.connBanner.cryptoWarning">
+            <Setter Property="BorderBrush" Value="{DynamicResource ConnectionBannerCryptoWarningBorder}" />
+        </Style>
+        <Style Selector="Border.connBanner.cryptoWarning TextBlock#ConnectionBannerIcon">
+            <Setter Property="Text" Value="&#xf071;" />
+            <Setter Property="Foreground" Value="{DynamicResource ConnectionBannerCryptoWarningIcon}" />
+        </Style>
+        <Style Selector="Border.connBanner.cryptoDanger">
+            <Setter Property="BorderBrush" Value="{DynamicResource ConnectionBannerCryptoDangerBorder}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+        </Style>
+        <Style Selector="Border.connBanner.cryptoDanger TextBlock#ConnectionBannerIcon">
+            <Setter Property="Text" Value="&#xf071;" />
+            <Setter Property="Foreground" Value="{DynamicResource ConnectionBannerCryptoDangerIcon}" />
+        </Style>
+        <Style Selector="Button.bannerGhost">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+
+        <!-- Persistent Bottom Status Bar -->
+        <Style Selector="Border#StatusBarBorder">
+            <Setter Property="Background" Value="{DynamicResource StatusBarBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Height" Value="30" />
+        </Style>
+        <Style Selector="Border#StatusBarBorder TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource StatusBarFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource StatusBarFontSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.statusInteractive">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.statusInteractive:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource StatusBarHoverBackgroundBrush}" />
+        </Style>
+        <Style Selector="Button.statusInteractive:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource StatusBarDividerBrush}" />
+        </Style>
+        <Style Selector="Button.statusAccentPill">
+            <Setter Property="Background" Value="{DynamicResource StatusBarAccentPillBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarAccentPillBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.statusAccentPill TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarAccentPillForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.statusAccentPill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource StatusBarAccentPillHoverBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarAccentPillBorderBrush}" />
+        </Style>
+        <Style Selector="Button.statusAmberPill">
+            <Setter Property="Background" Value="{DynamicResource StatusBarAmberPillBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarAmberPillBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="7,1" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.statusAmberPill TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarAmberPillForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.statusAmberPill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource StatusBarAmberPillHoverBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarAmberPillBorderBrush}" />
+        </Style>
+        <Style Selector="Border.statusTransferPill">
+            <Setter Property="Background" Value="{DynamicResource StatusBarAccentPillBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarAccentPillBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.statusTransferPill TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarAccentPillForegroundBrush}" />
+        </Style>
+        <Style Selector="Ellipse#StatusBarConnectionDot.connected">
+            <Setter Property="Fill" Value="{DynamicResource StatusBarGreenBrush}" />
+        </Style>
+        <Style Selector="Ellipse#StatusBarConnectionDot.reconnecting">
+            <Setter Property="Fill" Value="{DynamicResource StatusBarAmberBrush}" />
+        </Style>
+        <Style Selector="Ellipse#StatusBarConnectionDot.disconnected">
+            <Setter Property="Fill" Value="{DynamicResource StatusBarRedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.statusCryptoGlyph">
+            <Setter Property="FontFamily" Value="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.statusCrypto.pqc">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarGreenBrush}" />
+        </Style>
+        <Style Selector="TextBlock.statusCrypto.warning">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarLightGreenBrush}" />
+        </Style>
+        <Style Selector="TextBlock.statusCrypto.danger">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarRedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.statusVolume">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarVolumeIconForegroundBrush}" />
+        </Style>
+        <Style Selector="TextBlock.statusVolumeStrong">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarVolumeForegroundBrush}" />
+        </Style>
+        <Style Selector="TextBlock.statusVolume.warning, TextBlock.statusVolumeStrong.warning">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarVolumeWarningForegroundBrush}" />
+        </Style>
+        <Style Selector="TextBlock.statusVolume.critical, TextBlock.statusVolumeStrong.critical">
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarVolumeCriticalForegroundBrush}" />
+        </Style>
+        <Style Selector="ProgressBar.statusMiniBar">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="2.5" />
+            <Setter Property="Background" Value="{DynamicResource StatusBarTrackBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarActiveRailBrush}" />
+        </Style>
+        <Style Selector="Button.statusVolumePill">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.statusVolumePill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource StatusBarHoverBackgroundBrush}" />
+        </Style>
+        <Style Selector="Button.statusVolumePill:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource StatusBarDividerBrush}" />
+        </Style>
+        <Style Selector="Border#StatusBarVolumePillFrame">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarDividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="MinHeight" Value="20" />
+        </Style>
+        <Style Selector="Border#StatusBarVolumePillFrame.warning">
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarAmberPillBorderBrush}" />
+        </Style>
+        <Style Selector="Border#StatusBarVolumePillFrame.critical">
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusBarRedPillBorderBrush}" />
+        </Style>
+        <Style Selector="ProgressBar.statusVolumeFill">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Opacity" Value="0.22" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarActiveRailBrush}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="PART_Track" Background="{TemplateBinding Background}">
+                        <Border x:Name="PART_Indicator"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Stretch"
+                                Background="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ProgressBar.statusVolumeFill.warning">
+            <Setter Property="Opacity" Value="0.26" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarAmberBrush}" />
+        </Style>
+        <Style Selector="ProgressBar.statusVolumeFill.critical">
+            <Setter Property="Opacity" Value="0.28" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarRedBrush}" />
+        </Style>
+
+        <!-- Theme-styled Bottom Function-Key Bar -->
+        <Style Selector="Border#FunctionKeyBarBorder">
+            <Setter Property="Background" Value="{DynamicResource FKeyBarBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FKeyBarBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="Button.fkeyBtn">
+            <Setter Property="Background" Value="{DynamicResource FKeyButtonBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FKeyButtonBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontFamily" Value="{DynamicResource StatusBarFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource StatusBarFontSize}" />
+            <Setter Property="Foreground" Value="{DynamicResource FKeyButtonForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.fkeyBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource FKeyButtonHoverBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FKeyButtonHoverBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource FKeyButtonForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.fkeyBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource FKeyButtonPressedBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FKeyButtonHoverBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource FKeyButtonForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.fkeyBtn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource FKeyButtonDisabledBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FKeyButtonDisabledBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource FKeyButtonDisabledForegroundBrush}" />
+        </Style>
+
+        <!-- Theme-styled Optional Compact Top Menu Bar (Linux & Windows) -->
+        <Style Selector="Border#CompactMenuBarBorder">
+            <Setter Property="Background" Value="{DynamicResource MenuBarBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource MenuBarBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="2,0" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MenuBarForegroundBrush}" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar > MenuItem">
+            <Setter Property="Foreground" Value="{DynamicResource MenuBarForegroundBrush}" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="FontSize" Value="{DynamicResource StatusBarFontSize}" />
+            <Setter Property="FontFamily" Value="{DynamicResource StatusBarFontFamily}" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar > MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{DynamicResource MenuBarHoverBackgroundBrush}" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar > MenuItem:selected /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{DynamicResource MenuBarHoverBackgroundBrush}" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar MenuItem MenuItem">
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource MenuPopupForegroundBrush}" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar MenuItem MenuItem:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource MenuPopupDisabledForegroundBrush}" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar MenuItem MenuItem.danger">
+            <Setter Property="Foreground" Value="{DynamicResource MenuPopupDangerBrush}" />
+        </Style>
+        <Style Selector="Menu.compactMenuBar MenuItem Separator">
+            <Setter Property="Margin" Value="6,3" />
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource MenuPopupSeparatorBrush}" />
+        </Style>
+        <Style Selector="MenuFlyoutPresenter">
+            <Setter Property="Background" Value="{DynamicResource MenuPopupBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource MenuPopupBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="3" />
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <DockPanel>
+            <Border x:Name="CompactMenuBarBorder"
+                    DockPanel.Dock="Top"
+                    IsVisible="{Binding IsCompactMenuBarVisible}">
+                <Menu x:Name="CompactMenuBar"
+                      Classes="compactMenuBar"
+                      Focusable="False"
+                      IsTabStop="False" />
+            </Border>
+            <Border x:Name="FunctionKeyBarBorder" DockPanel.Dock="Bottom">
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Classes="fkeyBtn" Focusable="False"
+                            Content="F3 View" Command="{Binding ViewFileCommand}" HotKey="F3" />
+                    <Button Grid.Column="1" Classes="fkeyBtn" Focusable="False"
+                            Content="F4 Edit" Command="{Binding EditFileCommand}" HotKey="F4"
+                            ToolTip.Tip="{Binding EditFileButtonToolTip}" ToolTip.ShowOnDisabled="True" />
+                    <Button Grid.Column="2" Classes="fkeyBtn" Focusable="False"
+                            Content="F5 Copy" Command="{Binding CopyFilesCommand}" HotKey="F5"
+                            ToolTip.Tip="{Binding CopyFilesButtonToolTip}" ToolTip.ShowOnDisabled="True" />
+                    <Button Grid.Column="3" Classes="fkeyBtn" Focusable="False"
+                            Content="F6 Move" Command="{Binding MoveFilesCommand}" HotKey="F6"
+                            ToolTip.Tip="{Binding MoveFilesButtonToolTip}" ToolTip.ShowOnDisabled="True" />
+                    <Button Grid.Column="4" Classes="fkeyBtn" Focusable="False"
+                            Content="F7 NewFolder" Command="{Binding NewFolderCommand}" HotKey="F7"
+                            ToolTip.Tip="{Binding NewFolderButtonToolTip}" ToolTip.ShowOnDisabled="True" />
+                    <Button Grid.Column="5" Classes="fkeyBtn" Focusable="False"
+                            Content="F8 Delete" Command="{Binding DeleteFilesCommand}" HotKey="F8"
+                            ToolTip.Tip="{Binding DeleteFilesButtonToolTip}" ToolTip.ShowOnDisabled="True" />
+                    <Button Grid.Column="6" Classes="fkeyBtn" Focusable="False"
+                            Content="F9 Settings" Command="{Binding OpenSettingsCommand}" HotKey="F9" />
+                    <Button x:Name="ExitButton" Grid.Column="7" Classes="fkeyBtn" Focusable="False"
+                            Content="Alt+F4 Exit" Command="{Binding ExitCommand}" HotKey="Alt+F4" />
+                </Grid>
+            </Border>
+
+            <!-- Persistent Bottom Status Bar (Proposal C: 2px active-pane top rail + 28px telemetry row) -->
+            <Border x:Name="StatusBarBorder" DockPanel.Dock="Bottom">
+                <Grid RowDefinitions="2,28">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,*" Background="{DynamicResource StatusBarTopRailTrackBrush}">
+                        <Border x:Name="LeftPaneAccentRail"
+                                Grid.Column="0"
+                                Background="{DynamicResource StatusBarActiveRailBrush}"
+                                IsVisible="{Binding StatusBar.IsLeftPaneActive}" />
+                        <Border x:Name="RightPaneAccentRail"
+                                Grid.Column="1"
+                                Background="{DynamicResource StatusBarActiveRailBrush}"
+                                IsVisible="{Binding StatusBar.IsRightPaneActive}" />
+                    </Grid>
+                    <Grid Grid.Row="1"
+                          Margin="10,0"
+                          ColumnDefinitions="Auto,Auto,*,Auto"
+                          ColumnSpacing="8">
+                        <!-- Left Zone: Quiet Shield (left of dot/address) + Dot/Server + Optional Slow Link -->
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                            <Button x:Name="StatusBarCryptoButton"
+                                    Classes="statusInteractive"
+                                    Padding="5,2"
+                                    Command="{Binding StatusBar.ShowConnectionSecurityCommand}"
+                                    Focusable="False"
+                                    IsVisible="{Binding StatusBar.HasCryptoIndicator}"
+                                    ToolTip.Tip="{Binding StatusBar.CryptoTooltip}">
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock x:Name="StatusBarCryptoIcon"
+                                               Classes="statusCrypto statusCryptoGlyph"
+                                               Classes.pqc="{Binding StatusBar.IsCryptoPostQuantum}"
+                                               Classes.warning="{Binding StatusBar.IsCryptoWarning}"
+                                               Classes.danger="{Binding StatusBar.IsCryptoDanger}"
+                                               Text="{Binding StatusBar.CryptoIconGlyph}" />
+                                    <TextBlock x:Name="StatusBarCryptoText"
+                                               Classes="statusCrypto"
+                                               Classes.pqc="{Binding StatusBar.IsCryptoPostQuantum}"
+                                               Classes.warning="{Binding StatusBar.IsCryptoWarning}"
+                                               Classes.danger="{Binding StatusBar.IsCryptoDanger}"
+                                               IsVisible="{Binding StatusBar.ShowCryptoBadgeText}"
+                                               Text="{Binding StatusBar.CryptoBadgeText}"
+                                               FontWeight="Medium"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="StatusBarConnectionInfo"
+                                    Classes="statusInteractive"
+                                    Padding="5,2"
+                                    Command="{Binding StatusBar.ShowConnectionSecurityCommand}"
+                                    Focusable="False"
+                                    ToolTip.Tip="{Binding StatusBar.ConnectionTooltip}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Ellipse x:Name="StatusBarConnectionDot"
+                                             Width="8"
+                                             Height="8"
+                                             VerticalAlignment="Center"
+                                             Classes.connected="{Binding StatusBar.IsConnected}"
+                                             Classes.reconnecting="{Binding StatusBar.IsReconnecting}"
+                                             Classes.disconnected="{Binding StatusBar.IsDisconnected}" />
+                                    <TextBlock x:Name="StatusBarConnectionText"
+                                               Text="{Binding StatusBar.ConnectionLabel}"
+                                               MaxWidth="180"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontWeight="Medium"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="StatusBarSlowLinkPill"
+                                    Classes="statusAmberPill"
+                                    Margin="2,0,0,0"
+                                    Command="{Binding StatusBar.OpenSettingsCommand}"
+                                    Focusable="False"
+                                    IsVisible="{Binding StatusBar.IsSlowLinkMode}"
+                                    ToolTip.Tip="Slow link mode is enabled. Click to open Settings.">
+                                <TextBlock Text="Slow link" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </Button>
+                        </StackPanel>
+
+                        <Border Grid.Column="1"
+                                Width="1"
+                                Height="14"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource StatusBarDividerBrush}" />
+
+                        <!-- Center Zone: Active-pane Tally + Filter Pill + Compact Transfer Pill -->
+                        <Grid Grid.Column="2"
+                              ColumnDefinitions="*,Auto,Auto"
+                              ColumnSpacing="8"
+                              HorizontalAlignment="Left"
+                              VerticalAlignment="Center">
+                            <TextBlock x:Name="StatusBarSelectionText"
+                                       Grid.Column="0"
+                                       Text="{Binding StatusBar.SelectionSummaryText}"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+
+                            <Button x:Name="StatusBarFilterPill"
+                                    Grid.Column="1"
+                                    Classes="statusAccentPill"
+                                    Command="{Binding StatusBar.ClearFilterCommand}"
+                                    Focusable="False"
+                                    IsVisible="{Binding StatusBar.HasActiveFilter}"
+                                    ToolTip.Tip="Click to clear active filter (Esc)">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <TextBlock Text="Filter:" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="StatusBarFilterPatternText"
+                                               Text="{Binding StatusBar.FilterPatternText}"
+                                               MaxWidth="100"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding StatusBar.FilterCountText}" VerticalAlignment="Center" />
+                                    <TextBlock Text="×" FontWeight="Bold" Margin="1,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Border x:Name="StatusBarTransferPill"
+                                    Grid.Column="2"
+                                    Classes="statusTransferPill"
+                                    IsVisible="{Binding StatusBar.HasActiveTransfer}"
+                                    ToolTip.Tip="{Binding StatusBar.TransferTooltip}">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <TextBlock x:Name="StatusBarTransferText"
+                                               Text="{Binding StatusBar.TransferSummaryText}"
+                                               MaxWidth="180"
+                                               TextTrimming="CharacterEllipsis"
+                                               FontWeight="Medium"
+                                               VerticalAlignment="Center" />
+                                    <ProgressBar x:Name="StatusBarTransferProgress"
+                                                 Classes="statusMiniBar"
+                                                 Width="40"
+                                                 Height="5"
+                                                 Minimum="0"
+                                                 Maximum="100"
+                                                 Value="{Binding StatusBar.TransferPercent}"
+                                                 VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Right Zone: Subtle Fill-Behind Volume Usage Pill -->
+                        <Button x:Name="StatusBarVolumeButton"
+                                Grid.Column="3"
+                                Classes="statusVolumePill"
+                                Command="{Binding StatusBar.OpenDrivePickerCommand}"
+                                Focusable="False"
+                                IsVisible="{Binding StatusBar.HasVolumeSpace}"
+                                ToolTip.Tip="{Binding StatusBar.VolumeTooltip}"
+                                VerticalAlignment="Center">
+                            <Border x:Name="StatusBarVolumePillFrame"
+                                    Classes.warning="{Binding StatusBar.IsVolumeWarning}"
+                                    Classes.critical="{Binding StatusBar.IsVolumeCritical}">
+                                <Grid>
+                                    <ProgressBar x:Name="StatusBarVolumeGauge"
+                                                 Classes="statusVolumeFill"
+                                                 Classes.warning="{Binding StatusBar.IsVolumeWarning}"
+                                                 Classes.critical="{Binding StatusBar.IsVolumeCritical}"
+                                                 IsHitTestVisible="False"
+                                                 HorizontalAlignment="Stretch"
+                                                 VerticalAlignment="Stretch"
+                                                 Minimum="0"
+                                                 Maximum="100"
+                                                 Value="{Binding StatusBar.VolumeUsedPercent}" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="6"
+                                                Margin="7,1"
+                                                VerticalAlignment="Center">
+                                        <TextBlock x:Name="StatusBarVolumeIcon"
+                                                   Classes="statusVolume"
+                                                   Classes.warning="{Binding StatusBar.IsVolumeWarning}"
+                                                   Classes.critical="{Binding StatusBar.IsVolumeCritical}"
+                                                   FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                                                   FontSize="12"
+                                                   Text="{x:Static themes:UiIcons.HardDrive}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock x:Name="StatusBarVolumeText"
+                                                   Classes="statusVolumeStrong"
+                                                   Classes.warning="{Binding StatusBar.IsVolumeWarning}"
+                                                   Classes.critical="{Binding StatusBar.IsVolumeCritical}"
+                                                   Text="{Binding StatusBar.VolumeSummaryText}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+            <Grid KeyboardNavigation.TabNavigation="Cycle">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Image IsVisible="{Binding IsLoading, Mode=OneWay}" Source="/Assets/Icons/cycle_24dp_E3E3E3_FILL0_wght400_GRAD0_opsz24.png"
+                       Width="64" Height="64" Focusable="False"
+                       Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <v:PaneView x:Name="LeftPane" DataContext="{Binding Left}" Grid.Column="0" TabIndex="0" 
+                            TakeInitialFocus="True" />
+                <v:PaneView x:Name="RightPane" DataContext="{Binding Right}" Grid.Column="1" TabIndex="1" 
+                            TakeInitialFocus="False" />
+                <Panel x:Name="LeftQuickViewHost"
+                       Grid.Column="0"
+                       IsVisible="{Binding Preview.IsQuickViewOnLeft, Mode=OneWay}">
+                    <v:PreviewContentControl DataContext="{Binding Preview.ViewModel}" IsQuickView="True" />
+                </Panel>
+                <Panel x:Name="RightQuickViewHost"
+                       Grid.Column="1"
+                       IsVisible="{Binding Preview.IsQuickViewOnRight, Mode=OneWay}">
+                    <v:PreviewContentControl DataContext="{Binding Preview.ViewModel}" IsQuickView="True" />
+                </Panel>
+                <!-- Floating bottom-center above the F-key bar so tabs and file rows never shift. -->
+                <Border x:Name="ConnectionBannerBorder"
+                        Grid.Column="0"
+                        Grid.ColumnSpan="2"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Margin="16,0,16,12"
+                        MaxWidth="780"
+                        Classes="connBanner"
+                        Classes.reconnecting="{Binding ConnectionBanner.IsReconnecting}"
+                        Classes.disconnected="{Binding ConnectionBanner.IsDisconnected}"
+                        Classes.reconnected="{Binding ConnectionBanner.IsReconnected}"
+                        Classes.cryptoWarning="{Binding ConnectionBanner.IsCryptoWarning}"
+                        Classes.cryptoDanger="{Binding ConnectionBanner.IsCryptoDanger}"
+                        IsVisible="{Binding ConnectionBanner.IsVisible}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+                        <TextBlock x:Name="ConnectionBannerIcon"
+                                   Grid.Column="0"
+                                   FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                                   FontSize="15"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock x:Name="ConnectionBannerTitle"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"
+                                       Text="{Binding ConnectionBanner.Title}" />
+                            <TextBlock x:Name="ConnectionBannerSubtitle"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       IsVisible="{Binding ConnectionBanner.HasSubtitle}"
+                                       Text="{Binding ConnectionBanner.Subtitle}" />
+                        </StackPanel>
+                        <Button x:Name="BannerReconnectButton"
+                                Grid.Column="2"
+                                Classes="accent"
+                                Padding="10,4"
+                                CornerRadius="4"
+                                Content="Reconnect now"
+                                IsVisible="{Binding ConnectionBanner.ShowReconnectButton}"
+                                Command="{Binding ConnectionBanner.ReconnectNowCommand}"
+                                Focusable="False" />
+                        <Button x:Name="BannerCancelButton"
+                                Grid.Column="3"
+                                Classes="bannerGhost"
+                                Content="Cancel"
+                                IsVisible="{Binding ConnectionBanner.IsReconnecting}"
+                                Command="{Binding ConnectionBanner.CancelCommand}"
+                                Focusable="False" />
+                        <Button x:Name="BannerDetailsButton"
+                                Grid.Column="4"
+                                Classes="bannerGhost"
+                                Content="Details"
+                                IsVisible="{Binding ConnectionBanner.HasDetail}"
+                                Command="{Binding ConnectionBanner.ShowDetailsCommand}"
+                                Focusable="False" />
+                        <Button x:Name="BannerDismissButton"
+                                Grid.Column="5"
+                                Classes="bannerGhost"
+                                Content="Dismiss"
+                                IsVisible="{Binding ConnectionBanner.CanDismiss}"
+                                Command="{Binding ConnectionBanner.DismissCommand}"
+                                Focusable="False" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </DockPanel>
+        <!-- Above the whole DockPanel, so overlays cover the panes and the bottom F-key strip while open. -->
+        <v:CommandPaletteView DataContext="{Binding Palette}" />
+        <v:BookmarksOverlayView DataContext="{Binding Bookmarks}" />
+        <v:DrivePickerView DataContext="{Binding DrivePicker}" />
+        <v:JumpToAnywhereOverlayView DataContext="{Binding JumpToAnywhere}" />
+    </Grid>
+</Window>

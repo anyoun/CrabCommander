@@ -1,0 +1,77 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CrabCommander.UI.Views.TextInputDialogView"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Width="460"
+        MinHeight="165"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        x:DataType="viewModels:TextInputDialogViewModel">
+
+    <Grid Margin="15" RowDefinitions="Auto,Auto,Auto,Auto">
+        <!-- What is being asked for, so the box is never an unlabelled guess. -->
+        <TextBlock Grid.Row="0"
+                   Text="{Binding Label}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8"/>
+
+        <!-- The single line the dialog exists for. Enter (IsDefault on OK) commits it. -->
+        <TextBox Grid.Row="1"
+                 x:Name="Input"
+                 Text="{Binding Text}"
+                 Height="32"
+                 VerticalContentAlignment="Center"/>
+
+        <TextBlock Grid.Row="2"
+                   x:Name="ValidationErrorText"
+                   Text="{Binding ValidationError}"
+                   IsVisible="{Binding HasValidationError}"
+                   Foreground="#D32F2F"
+                   TextWrapping="Wrap"
+                   FontSize="12"
+                   Margin="0,6,0,0"/>
+
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8"
+                    Margin="0,15,0,0">
+            <Button Content="Cancel"
+                    IsCancel="True"
+                    Command="{Binding CancelCommand}"
+                    MinWidth="90"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center"/>
+            <Button Content="{Binding ConfirmLabel}"
+                    IsDefault="True"
+                    Classes="accent"
+                    FontWeight="SemiBold"
+                    Command="{Binding OkCommand}"
+                    MinWidth="100"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,133 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        x:Class="CrabCommander.UI.Views.KeyboardShortcutsDialogView"
+        x:DataType="viewModels:KeyboardShortcutsDialogViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+        Foreground="{DynamicResource DialogForegroundBrush}"
+        Width="540"
+        Height="470"
+        MinWidth="420"
+        MinHeight="320"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel>
+        <!-- Header strip -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,10">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Border Grid.Column="0"
+                        Width="30"
+                        Height="30"
+                        CornerRadius="6"
+                        Background="{DynamicResource DialogCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource DialogBorderBrush}"
+                        BorderThickness="1"
+                        VerticalAlignment="Center">
+                    <TextBlock FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                               FontSize="13"
+                               Foreground="{DynamicResource DialogAccentBrush}"
+                               Text="&#xf11c;"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="Keyboard Shortcuts"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource DialogForegroundBrush}" />
+                    <TextBlock Text="Quick reference across navigation, selection, tabs, and file actions"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Footer strip -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="14,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Close"
+                        Command="{Binding CloseCommand}"
+                        IsDefault="True"
+                        IsCancel="True"
+                        MinWidth="80"
+                        Padding="14,5"
+                        HorizontalContentAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- Shortcuts table card -->
+        <Border Margin="14,10"
+                Background="{DynamicResource DialogCardBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                ClipToBounds="True">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Shortcuts}" Padding="8,2">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="viewModels:ShortcutReferenceItem">
+                            <Border BorderThickness="0,0,0,1"
+                                    BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                                    Padding="4,5">
+                                <Grid ColumnDefinitions="86,*,Auto" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Category}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource DialogMutedForegroundBrush}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Action}"
+                                               FontSize="12.5"
+                                               Foreground="{DynamicResource DialogForegroundBrush}"
+                                               VerticalAlignment="Center" />
+                                    <Border Grid.Column="2"
+                                            Background="{DynamicResource DialogKeycapBackgroundBrush}"
+                                            BorderBrush="{DynamicResource DialogKeycapBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="6,1.5"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Shortcut}"
+                                                   FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource DialogForegroundBrush}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </DockPanel>
+</Window>

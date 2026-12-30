@@ -1,0 +1,50 @@
+# Copyright (C) 2023-2026 Will Thomas
+#
+# This file is part of Crab Commander.
+#
+# Crab Commander is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# Crab Commander is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+
+# Crab Commander file list theme: Solarized Light.
+# Edit a copy of this file (keep the name or pick a new one) and put it in the
+# themes/ directory next to settings.db to override the shipped themes.
+# All colours are #RRGGBB or #AARRGGBB.
+
+ActiveBackground: '#FDF6E3'     # warm parchment background of the focused panel
+InactiveBackground: '#EEE8D5'   # soft sand background of the other panel
+ActiveForeground: '#3F5359'     # deep slate file names in the focused panel
+InactiveForeground: '#52686F'   # muted slate file names in the other panel
+SelectedForeground: '#A63608'   # solarized deep rust for selected rows
+CursorBackground: '#D6EAF8'     # soft solarized blue fill behind the cursor row
+CursorOutline: '#268BD2'        # solarized blue dashed outline around the cursor row
+IsLoadingOverlay: '#66FDF6E3'   # parchment overlay while a listing is loading (AARRGGBB)
+MatchHighlight: '#55DFB43A'     # solarized yellow highlight behind matched characters (AARRGGBB)
+
+# Colour of each file-type icon, keyed by the FileTypeCategory name.
+Icons:
+  Directory: '#B58900'
+  Image: '#718A00'
+  Video: '#6C71C4'
+  Audio: '#D33682'
+  Document: '#268BD2'
+  Spreadsheet: '#6E8B00'
+  Presentation: '#CB4B16'
+  Archive: '#657B83'
+  Code: '#2AA198'
+  Executable: '#0F857A'
+  Library: '#586E75'
+
+FontFamily: 'Nunito'
+FontSize: 12
+RowHeight: 15                   # minimum row height; rows expand automatically if the font is taller
+ColumnPadding: 2

@@ -1,0 +1,121 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CrabCommander.UI.ViewModels"
+        x:Class="CrabCommander.UI.Views.TrustedHostsView"
+        x:DataType="vm:TrustedHostsViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="Trusted SSH Hosts"
+        Width="720"
+        Height="440"
+        MinWidth="560"
+        MinHeight="320"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="Border.hostRow">
+            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlTransientBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="10" />
+        </Style>
+        <Style Selector="Border.hostRow.highlighted">
+            <Setter Property="BorderBrush" Value="#C62828" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+    </Window.Styles>
+    <Grid Margin="16" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="Pinned SSH host keys stored by CrabCommander" FontWeight="SemiBold" FontSize="14" />
+            <TextBlock TextWrapping="Wrap"
+                       Opacity="0.75"
+                       FontSize="12"
+                       Text="If a server was rebuilt or its host key changed, forget the old entry here before reconnecting. Hosts matched read-only from ~/.ssh/known_hosts must also be updated there (e.g. ssh-keygen -R &lt;host&gt;)." />
+        </StackPanel>
+
+        <Border Grid.Row="1"
+                BorderBrush="{DynamicResource SystemControlTransientBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="8">
+            <Grid>
+                <TextBlock IsVisible="{Binding IsEmpty}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Opacity="0.65"
+                           Text="No SSH host keys are currently pinned in CrabCommander settings." />
+                <ScrollViewer IsVisible="{Binding HasEntries}" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TrustedHostKeyRowViewModel">
+                                <Border Classes="hostRow"
+                                        Classes.highlighted="{Binding IsHighlighted}"
+                                        Margin="0,0,0,8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding EndpointDisplay}" />
+                                                <TextBlock Opacity="0.75" Text="{Binding KeyType}" />
+                                            </StackPanel>
+                                            <SelectableTextBlock FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                                                 FontSize="12"
+                                                                 Text="{Binding FingerprintSha256}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <TextBlock FontSize="11" Opacity="0.7"
+                                                           Text="{Binding FirstSeenUtcText, StringFormat='First seen: {0}'}" />
+                                                <TextBlock FontSize="11" Opacity="0.7"
+                                                           Text="{Binding LastVerifiedUtcText, StringFormat='Last verified: {0}'}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Button Grid.Column="1"
+                                                Content="Forget"
+                                                VerticalAlignment="Center"
+                                                Command="{Binding ForgetCommand}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <TextBlock Grid.Row="2"
+                   IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+                   TextWrapping="Wrap"
+                   Text="{Binding StatusMessage}" />
+
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto">
+            <Button Grid.Column="0"
+                    Content="Forget all"
+                    IsEnabled="{Binding HasEntries}"
+                    Command="{Binding ForgetAllCommand}" />
+            <Button Grid.Column="2"
+                    Content="Close"
+                    IsDefault="True"
+                    IsCancel="True"
+                    MinWidth="90"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding CloseCommand}" />
+        </Grid>
+    </Grid>
+</Window>

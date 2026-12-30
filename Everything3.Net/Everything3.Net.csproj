@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: MIT -->
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Everything3.Net</RootNamespace>
+    <AssemblyName>Everything3.Net</AssemblyName>
+    <Description>Standalone managed .NET 10 named-pipe IPC client library for voidtools Everything 1.5 (SDK3 protocol).</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Everything3.Net.Tests" />
+  </ItemGroup>
+
+</Project>

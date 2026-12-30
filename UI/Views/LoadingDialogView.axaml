@@ -1,0 +1,223 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        xmlns:views="clr-namespace:CrabCommander.UI.Views"
+        mc:Ignorable="d"
+        x:Class="CrabCommander.UI.Views.LoadingDialogView"
+        x:DataType="viewModels:LoadingDialogViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Background="{Binding WindowBackground}"
+        Foreground="{Binding PrimaryForeground}"
+        Width="480"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="Ellipse.stepSpinner">
+            <Style.Animations>
+                <Animation Duration="0:0:0.9" IterationCount="Infinite">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="(RotateTransform.Angle)" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="(RotateTransform.Angle)" Value="360" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <Style Selector="TextBlock.stepLabel">
+            <Setter Property="Opacity" Value="0.92" />
+        </Style>
+        <Style Selector="TextBlock.stepLabel.pending">
+            <Setter Property="Opacity" Value="0.65" />
+        </Style>
+        <Style Selector="TextBlock.stepLabel.active">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Opacity" Value="1.0" />
+        </Style>
+
+        <Style Selector="TextBlock.stepGlyph.completed">
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.stepGlyph.failed">
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.stepGlyph.pending">
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+    </Window.Styles>
+
+    <StackPanel Margin="16" Spacing="12">
+        <!-- Dedicated 16:9 animation stage (448 x 252) showing the crab scuttling over the assembling dual-pane UI. -->
+        <Border x:Name="AnimationStage"
+                Width="448"
+                Height="252"
+                HorizontalAlignment="Center"
+                CornerRadius="8"
+                ClipToBounds="True"
+                Background="{Binding StageBackground}"
+                BorderBrush="{Binding StageBorder}"
+                BorderThickness="1">
+            <Grid x:Name="AnimationHost">
+                <views:CrabAssemblyAnimationControl x:Name="CrabAnimation"
+                                                    ViewTheme="{Binding Theme}" />
+                <ProgressBar IsIndeterminate="True"
+                             Height="3"
+                             Minimum="0"
+                             Maximum="100"
+                             VerticalAlignment="Bottom"
+                             Foreground="{Binding AccentBrush}"
+                             Background="{Binding ProgressTrackBrush}" />
+            </Grid>
+        </Border>
+
+        <!-- Headline & elapsed timer -->
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding Headline}"
+                       Foreground="{Binding PrimaryForeground}"
+                       FontFamily="{StaticResource NunitoFont}"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding ElapsedText}"
+                       Foreground="{Binding SecondaryForeground}"
+                       FontSize="12"
+                       Margin="12,0,0,0"
+                       VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Detailed connection / deployment steps -->
+        <Border Background="{Binding CardBackground}"
+                BorderBrush="{Binding CardBorder}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12,10">
+            <ItemsControl x:Name="StepsList" ItemsSource="{Binding Steps}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:LoadingStepViewModel">
+                        <Grid ColumnDefinitions="22,*">
+                            <Grid Grid.Column="0" VerticalAlignment="Top" Margin="0,1,0,0">
+                                <Ellipse Classes="stepSpinner"
+                                         Width="14"
+                                         Height="14"
+                                         StrokeThickness="2"
+                                         StrokeDashArray="2.5,1.5"
+                                         Stroke="{Binding AccentBrush}"
+                                         IsVisible="{Binding IsInProgress}"
+                                         RenderTransformOrigin="50%,50%">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform Angle="0" />
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <TextBlock Classes="stepGlyph"
+                                           Classes.completed="{Binding IsCompleted}"
+                                           Classes.failed="{Binding IsFailed}"
+                                           Classes.pending="{Binding IsPending}"
+                                           Text="{Binding StatusGlyph}"
+                                           Foreground="{Binding StatusBrush}"
+                                           FontSize="13"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           IsVisible="{Binding !IsInProgress}" />
+                            </Grid>
+                            <StackPanel Grid.Column="1" Spacing="1">
+                                <TextBlock Classes="stepLabel"
+                                           Classes.active="{Binding IsInProgress}"
+                                           Classes.pending="{Binding IsPending}"
+                                           Text="{Binding Label}"
+                                           Foreground="{Binding PrimaryForeground}"
+                                           FontFamily="{StaticResource NunitoFont}"
+                                           FontSize="13"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Detail}"
+                                           IsVisible="{Binding HasDetail}"
+                                           Foreground="{Binding SecondaryForeground}"
+                                           FontFamily="{StaticResource NunitoFont}"
+                                           FontSize="11"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- Subtle faded encryption & 2-step SSH/mTLS summary -->
+        <Grid ColumnDefinitions="Auto,*"
+              ColumnSpacing="6"
+              Margin="2,0,2,0"
+              Opacity="0.72"
+              IsVisible="{Binding HasSecuritySummary}">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding SecurityIconGlyph}"
+                       Foreground="{Binding SecurityForeground}"
+                       FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                       FontSize="10.5"
+                       VerticalAlignment="Top"
+                       Margin="0,2,0,0" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding SecuritySummary}"
+                       Foreground="{Binding SecurityForeground}"
+                       FontFamily="{StaticResource NunitoFont}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Footer: status note + Cancel button -->
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding StatusNote}"
+                       IsVisible="{Binding HasStatusNote}"
+                       Foreground="{Binding SecondaryForeground}"
+                       TextWrapping="Wrap"
+                       FontSize="12"
+                       VerticalAlignment="Center"
+                       Margin="0,0,12,0" />
+            <Button x:Name="CancelButton"
+                    Grid.Column="1"
+                    Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    IsEnabled="{Binding CanCancel}"
+                    IsCancel="True"
+                    Background="{Binding CancelBackground}"
+                    Foreground="{Binding PrimaryForeground}"
+                    BorderBrush="{Binding CancelBorder}"
+                    BorderThickness="1"
+                    MinWidth="90"
+                    Padding="14,7"
+                    HorizontalContentAlignment="Center" />
+        </Grid>
+    </StackPanel>
+</Window>

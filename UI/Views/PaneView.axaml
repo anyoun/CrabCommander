@@ -1,0 +1,930 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:CrabCommander.UI.Views"
+             xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="CrabCommander.UI.Views.PaneView"
+             x:DataType="viewModels:PaneViewModel"
+             Focusable="False">
+    <Design.DataContext>
+        <viewModels:DesignTimePaneViewModel />
+    </Design.DataContext>
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Delete" Command="{Binding DeleteCommand}" />
+        <KeyBinding Gesture="Shift+Delete" Command="{Binding PermanentDeleteCommand}" />
+        <KeyBinding Gesture="{Binding ClipboardCopyGesture}" Command="{Binding ClipboardCopyCommand}" />
+        <KeyBinding Gesture="{Binding ClipboardCutGesture}" Command="{Binding ClipboardCutCommand}" />
+        <KeyBinding Gesture="{Binding ClipboardPasteGesture}" Command="{Binding ClipboardPasteCommand}" />
+        <KeyBinding Gesture="{Binding ClipboardPasteMoveGesture}" Command="{Binding ClipboardPasteMoveCommand}" />
+        <KeyBinding Gesture="{Binding CopyPathsGesture}" Command="{Binding CopyPathsCommand}" />
+        <KeyBinding Gesture="{Binding SelectAllGesture}" Command="{Binding SelectAllCommand}" />
+        <KeyBinding Gesture="{Binding DeselectAllGesture}" Command="{Binding DeselectAllCommand}" />
+        <KeyBinding Gesture="{Binding InvertSelectionGesture}" Command="{Binding InvertSelectionCommand}" />
+        <KeyBinding Gesture="{Binding SelectByPatternGesture}" Command="{Binding SelectByPatternCommand}" />
+        <KeyBinding Gesture="{Binding DeselectByPatternGesture}" Command="{Binding DeselectByPatternCommand}" />
+        <KeyBinding Gesture="{Binding SelectSameExtensionGesture}" Command="{Binding SelectSameExtensionCommand}" />
+    </UserControl.KeyBindings>
+    <UserControl.Styles>
+        <Style Selector="Border.tabItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TabDividerBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,1,0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,1" />
+            <Setter Property="MinHeight" Value="25" />
+        </Style>
+        <Style Selector="Border.tabItem:pointerover">
+            <Setter Property="Background" Value="{DynamicResource TabHoverBackgroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.active">
+            <Setter Property="Background" Value="{DynamicResource TabActiveBackgroundBrush}" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0,0,0,1" />
+        </Style>
+        <Style Selector="Border.tabItem.active:pointerover">
+            <Setter Property="Background" Value="{DynamicResource TabActiveBackgroundBrush}" />
+        </Style>
+        <Style Selector="Button.tabHeader">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MaxWidth" Value="160" />
+            <Setter Property="Padding" Value="9,3,9,3" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="FontSize" Value="{DynamicResource TabFontSize}" />
+            <Setter Property="FontFamily" Value="{DynamicResource TabFontFamily}" />
+            <Setter Property="Foreground" Value="{DynamicResource TabInactiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.closable Button.tabHeader">
+            <Setter Property="Padding" Value="9,3,28,3" />
+            <Setter Property="MaxWidth" Value="182" />
+        </Style>
+        <Style Selector="Button.tabHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TabHoverForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.tabHeader:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TabActiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem:pointerover Button.tabHeader">
+            <Setter Property="Foreground" Value="{DynamicResource TabHoverForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.active Button.tabHeader">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TabActiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.active Button.tabHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TabActiveForegroundBrush}" />
+        </Style>
+        <Style Selector="TextBlock.tabPinIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TabPinInactiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem:pointerover TextBlock.tabPinIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TabHoverForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.active TextBlock.tabPinIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TabPinActiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.active:pointerover TextBlock.tabPinIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TabPinActiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.tabClose">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="MinWidth" Value="18" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource TabInactiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.closeReady Button.tabClose">
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="Opacity" Value="0.72" />
+            <Setter Property="Foreground" Value="{DynamicResource TabHoverForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.active.closeReady Button.tabClose">
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="Foreground" Value="{DynamicResource TabActiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.closeReady Button.tabClose:pointerover">
+            <Setter Property="Opacity" Value="1.0" />
+        </Style>
+        <Style Selector="Border.tabItem.closeReady Button.tabClose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TabCloseHoverBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TabActiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.tabItem.closeReady Button.tabClose:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TabCloseHoverBackgroundBrush}" />
+        </Style>
+        <Style Selector="Button.tabNew">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Width" Value="26" />
+            <Setter Property="MinWidth" Value="26" />
+            <Setter Property="MinHeight" Value="25" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,1" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TabInactiveForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.tabNew:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TabHoverBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TabHoverForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.tabNew:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TabCloseHoverBackgroundBrush}" />
+        </Style>
+        <Style Selector="Button.navButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource NavBarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Button.navButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+        <Style Selector="Button.navButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.navButton:disabled">
+            <Setter Property="Opacity" Value="0.30" />
+        </Style>
+        <Style Selector="Button.navButton.bookmarked">
+            <Setter Property="Foreground" Value="#E0A100" />
+        </Style>
+        <Style Selector="Border.pathDisplay">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Cursor" Value="IBeam" />
+        </Style>
+        <Style Selector="TextBox.pathEditor">
+            <Setter Property="Background" Value="{DynamicResource NavBarBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource NavBarForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NavBarAccentBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox.pathEditor:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource NavBarBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NavBarAccentBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="TextBox.pathEditor:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource NavBarBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NavBarAccentBrush}" />
+        </Style>
+        <Style Selector="Button.segButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource NavBarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="5,2" />
+            <Setter Property="MinWidth" Value="22" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Opacity" Value="0.65" />
+        </Style>
+        <Style Selector="Button.segButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#24808080" />
+        </Style>
+        <Style Selector="Button.segButton.active">
+            <Setter Property="Opacity" Value="1.0" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.segButton.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0E7490" />
+        </Style>
+        <Style Selector="Button.segButton:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="Button.gridBarBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource GridBarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="5,1" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.gridBarBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#24808080" />
+        </Style>
+        <Style Selector="Button.gridPill">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource GridBarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="5,1" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Opacity" Value="0.72" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.gridPill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#24808080" />
+        </Style>
+        <Style Selector="Button.gridPill.active">
+            <Setter Property="Opacity" Value="1.0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.gridPill.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0E7490" />
+        </Style>
+        <Style Selector="FlyoutPresenter.compactFlyout">
+            <Setter Property="Padding" Value="2" />
+        </Style>
+        <Style Selector="ListBox.historyList ListBoxItem">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="Button.paneLoadingCancel">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.paneLoadingCancel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+    </UserControl.Styles>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <!-- Row 0: per-pane flat top-accent tab strip, inline plus button, and reorderable tab items. -->
+        <Border x:Name="TabBar" Grid.Row="0"
+                Background="{DynamicResource TabStripBackgroundBrush}"
+                Padding="0"
+                MinHeight="26">
+            <Panel>
+                <Border x:Name="TabStripBottomBorder"
+                        VerticalAlignment="Bottom"
+                        Height="1"
+                        IsHitTestVisible="False"
+                        Background="{DynamicResource TabStripBorderBrush}" />
+                <Grid HorizontalAlignment="Left" ColumnDefinitions="*,Auto">
+                    <ScrollViewer x:Name="TabScrollViewer"
+                                  Grid.Column="0"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="TabsControl" ItemsSource="{Binding Tabs}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="0" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="viewModels:PaneTabViewModel">
+                                    <Border Classes="tabItem"
+                                            Classes.active="{Binding IsActive}"
+                                            Classes.closable="{Binding CanClose}"
+                                            Classes.pinned="{Binding IsPinned}"
+                                            ToolTip.Tip="{Binding Path}">
+                                        <Grid>
+                                            <Button x:Name="TabHeaderButton"
+                                                    Classes="tabHeader"
+                                                    Command="{Binding SelectCommand}"
+                                                    Focusable="False">
+                                                <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="TabPinIcon"
+                                                               Grid.Column="0"
+                                                               Classes="tabPinIcon"
+                                                               Text="&#xf08d;"
+                                                               FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                                               FontSize="10"
+                                                               Margin="0,0,5,0"
+                                                               VerticalAlignment="Center"
+                                                               IsVisible="{Binding IsPinned}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding Title}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                            <Button x:Name="TabCloseButton"
+                                                    Classes="tabClose"
+                                                    Content="×"
+                                                    Command="{Binding CloseCommand}"
+                                                    IsVisible="{Binding CanClose}"
+                                                    Focusable="False"
+                                                    ToolTip.Tip="Close tab" />
+                                            <Border x:Name="TabTopAccent"
+                                                    VerticalAlignment="Top"
+                                                    Height="2"
+                                                    IsHitTestVisible="False"
+                                                    IsVisible="{Binding IsActive}"
+                                                    Background="{DynamicResource TabActiveAccentBrush}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <Button x:Name="NewTabButton"
+                            Grid.Column="1"
+                            Classes="tabNew"
+                            Content="+"
+                            Command="{Binding OpenNewTabCommand}"
+                            Focusable="False"
+                            ToolTip.Tip="New tab" />
+                </Grid>
+            </Panel>
+        </Border>
+        <!-- Row 1: compact navigation bar (history, drive/volume picker, current path, bookmarks). -->
+        <Border x:Name="NavigationBar" Grid.Row="1"
+                Background="{DynamicResource NavBarBackgroundBrush}"
+                BorderBrush="{DynamicResource NavBarBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="4,2">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button x:Name="BackButton"
+                            Classes="navButton"
+                            Width="26"
+                            Height="24"
+                            Padding="0"
+                            Command="{Binding GoBackCommand}"
+                            IsEnabled="{Binding CanGoBack}"
+                            ToolTip.Tip="{Binding BackToolTip}"
+                            Focusable="False">
+                        <Viewbox Width="14" Height="14" Stretch="Uniform">
+                            <Canvas Width="16" Height="16">
+                                <Path Data="M 8,3.5 L 3.5,8 L 8,12.5 M 3.8,8 L 12.5,8"
+                                      Stroke="{DynamicResource NavBarForegroundBrush}"
+                                      StrokeThickness="1.65"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round" />
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <Button x:Name="ForwardButton"
+                            Classes="navButton"
+                            Width="26"
+                            Height="24"
+                            Padding="0"
+                            Command="{Binding GoForwardCommand}"
+                            IsEnabled="{Binding CanGoForward}"
+                            ToolTip.Tip="{Binding ForwardToolTip}"
+                            Focusable="False">
+                        <Viewbox Width="14" Height="14" Stretch="Uniform">
+                            <Canvas Width="16" Height="16">
+                                <Path Data="M 8,3.5 L 12.5,8 L 8,12.5 M 12.2,8 L 3.5,8"
+                                      Stroke="{DynamicResource NavBarForegroundBrush}"
+                                      StrokeThickness="1.65"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round" />
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <Button x:Name="HistoryButton"
+                            Classes="navButton"
+                            Width="20"
+                            Height="24"
+                            Padding="0"
+                            IsEnabled="{Binding HasHistory}"
+                            ToolTip.Tip="Folder history (Alt+Down)"
+                            Focusable="False">
+                        <Button.Content>
+                            <Viewbox Width="10" Height="10" Stretch="Uniform">
+                                <Canvas Width="12" Height="12">
+                                    <Path Data="M 2.5,4.25 L 6,7.75 L 9.5,4.25"
+                                          Stroke="{DynamicResource NavBarForegroundBrush}"
+                                          StrokeThickness="1.65"
+                                          StrokeLineCap="Round"
+                                          StrokeJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button.Content>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft"
+                                    FlyoutPresenterClasses="compactFlyout">
+                                <Border Width="360" MaxHeight="260" Padding="0">
+                                    <ListBox Classes="historyList"
+                                             ItemsSource="{Binding HistoryItems}"
+                                             KeyDown="OnHistoryListKeyDown"
+                                             PointerReleased="OnHistoryListPointerReleased">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="viewModels:NavigationHistoryItem">
+                                                <Grid ColumnDefinitions="14,Auto,*" Margin="0">
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="●"
+                                                               FontSize="9"
+                                                               VerticalAlignment="Center"
+                                                               IsVisible="{Binding IsCurrent}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding Title}"
+                                                               FontWeight="SemiBold"
+                                                               Margin="0,0,8,0"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding DisplayPath}"
+                                                               Opacity="0.65"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="DrivePickerButton"
+                            Classes="navButton"
+                            IsVisible="{Binding ShowStandaloneDriveButton}"
+                            Command="{Binding OpenDrivePickerCommand}"
+                            Margin="4,0,0,0"
+                            Padding="6,2"
+                            ToolTip.Tip="Select drive or volume (Alt+F1 Left / Alt+F2 Right)"
+                            Focusable="False">
+                        <TextBlock FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                   FontSize="11"
+                                   Text="&#xf0a0;"
+                                   VerticalAlignment="Center" />
+                    </Button>
+                </StackPanel>
+
+                <Panel Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
+                    <Border x:Name="PathDisplayBorder"
+                            Classes="pathDisplay"
+                            IsVisible="{Binding !IsEditingPath}"
+                            ToolTip.Tip="{Binding PathDisplayToolTip}">
+                        <views:PathBreadcrumbBar x:Name="PathBreadcrumbs" />
+                    </Border>
+                    <TextBox x:Name="PathTextBox"
+                             Classes="pathEditor"
+                             IsVisible="{Binding IsEditingPath}"
+                             Text="{Binding EditablePathText, Mode=TwoWay}"
+                             IsTabStop="False"
+                             FontFamily="{StaticResource NunitoFont}" />
+                </Panel>
+
+                <StackPanel x:Name="NavigationBarRightSlot"
+                            Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="2"
+                            VerticalAlignment="Center">
+                    <Border x:Name="ViewModeToggleGroup"
+                            CornerRadius="4"
+                            Background="#1A808080"
+                            Padding="2"
+                            Margin="0,0,4,0"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button x:Name="DetailsViewButton"
+                                    Classes="segButton"
+                                    Classes.active="{Binding IsDetailsView}"
+                                    Command="{Binding SetDetailsViewCommand}"
+                                    ToolTip.Tip="Details view (Ctrl+1)"
+                                    Focusable="False">
+                                <TextBlock FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                           FontSize="10"
+                                           Text="&#xf0ca;" />
+                            </Button>
+                            <Button x:Name="ThumbnailsViewButton"
+                                    Classes="segButton"
+                                    Classes.active="{Binding IsThumbnailView}"
+                                    Command="{Binding ToggleGridModeCommand}"
+                                    IsEnabled="{Binding CanSwitchToGridView}"
+                                    ToolTip.Tip="{Binding GridViewButtonToolTip}"
+                                    ToolTip.ShowOnDisabled="True"
+                                    Focusable="False">
+                                <TextBlock FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                           FontSize="10"
+                                           Text="&#xf00a;" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="BookmarkToggleButton"
+                            Classes="navButton"
+                            Classes.bookmarked="{Binding IsCurrentPathBookmarked}"
+                            Content="{Binding BookmarkStarGlyph}"
+                            Command="{Binding ToggleBookmarkCommand}"
+                            ToolTip.Tip="{Binding BookmarkStarToolTip}"
+                            FontSize="14"
+                            Focusable="False" />
+                    <Button x:Name="BookmarksButton"
+                            Classes="navButton"
+                            Width="20"
+                            Height="24"
+                            Padding="0"
+                            Command="{Binding OpenBookmarksCommand}"
+                            ToolTip.Tip="Bookmarks (Ctrl+D)"
+                            Focusable="False">
+                        <Viewbox Width="10" Height="10" Stretch="Uniform">
+                            <Canvas Width="12" Height="12">
+                                <Path Data="M 2.5,4.25 L 6,7.75 L 9.5,4.25"
+                                      Stroke="{DynamicResource NavBarForegroundBrush}"
+                                      StrokeThickness="1.65"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round" />
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <!-- Row 2: single-row syntax-highlighted inline search bar (locked Row 0 & Row 1 above). -->
+        <views:InlineSearchBarView x:Name="InlineSearchBar" Grid.Row="2" />
+
+        <!-- Row 3: sticky clickable column headers (Details) or compact Grid Bar (Thumbnails). -->
+        <Panel Grid.Row="3">
+            <views:FileColumnHeaderBar x:Name="ColumnHeaderBar"
+                                       IsVisible="{Binding IsDetailsView}" />
+            <Border x:Name="ThumbnailGridBar"
+                    IsVisible="{Binding IsThumbnailView}"
+                    Height="24"
+                    BorderThickness="0,0,0,1"
+                    Padding="6,0">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                        <Button x:Name="GridSortButton"
+                                Classes="gridBarBtn"
+                                Focusable="False"
+                                ToolTip.Tip="Sort items in grid">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="Sort:" Opacity="0.72" />
+                                <TextBlock Text="{Binding ActiveSortLabel}" FontWeight="SemiBold" />
+                                <Viewbox Width="9" Height="9" Stretch="Uniform" VerticalAlignment="Center">
+                                    <Canvas Width="12" Height="12">
+                                        <Path Data="M 2.5,4.25 L 6,7.75 L 9.5,4.25"
+                                              Stroke="{DynamicResource GridBarForegroundBrush}"
+                                              StrokeThickness="1.65"
+                                              StrokeLineCap="Round"
+                                              StrokeJoin="Round" />
+                                    </Canvas>
+                                </Viewbox>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="Name" Command="{Binding SortByNameCommand}" />
+                                    <MenuItem Header="Extension" Command="{Binding SortByExtensionCommand}" IsVisible="{Binding !IsComputerRoot}" />
+                                    <MenuItem Header="Size" Command="{Binding SortBySizeCommand}" IsVisible="{Binding !IsComputerRoot}" />
+                                    <MenuItem Header="Modified" Command="{Binding SortByModifiedCommand}" IsVisible="{Binding !IsComputerRoot}" />
+                                    <MenuItem Header="Type" Command="{Binding SortByTypeCommand}" />
+                                    <MenuItem Header="File system" Command="{Binding SortByFileSystemCommand}" IsVisible="{Binding IsComputerRoot}" />
+                                    <MenuItem Header="Free space" Command="{Binding SortByFreeSpaceCommand}" IsVisible="{Binding IsComputerRoot}" />
+                                    <MenuItem Header="Total size" Command="{Binding SortByTotalSizeCommand}" IsVisible="{Binding IsComputerRoot}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="GridSortDirectionButton"
+                                Classes="gridBarBtn"
+                                Command="{Binding ToggleSortDirectionCommand}"
+                                IsVisible="{Binding HasActiveSortDirection}"
+                                ToolTip.Tip="Reverse sort order"
+                                Focusable="False">
+                            <TextBlock FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                       FontSize="9"
+                                       Text="{Binding ActiveSortDirectionGlyph}" />
+                        </Button>
+                    </StackPanel>
+                    <Panel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                        <StackPanel x:Name="ThumbnailLoadingPanel"
+                                    IsVisible="{Binding IsThumbnailLoading}"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Left"
+                                    Background="Transparent"
+                                    ToolTip.Tip="{Binding ThumbnailStatusToolTip}">
+                            <ProgressBar x:Name="ThumbnailProgressBar"
+                                         Width="72"
+                                         Height="5"
+                                         MinWidth="48"
+                                         MinHeight="5"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding ThumbnailProgressValue}"
+                                         CornerRadius="2.5"
+                                         Foreground="#0E7490"
+                                         Background="#33808080"
+                                         VerticalAlignment="Center" />
+                            <TextBlock x:Name="ThumbnailProgressText"
+                                       Text="{Binding ThumbnailProgressText}"
+                                       Foreground="{DynamicResource GridBarForegroundBrush}"
+                                       FontSize="10"
+                                       Opacity="0.82"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button x:Name="ThumbnailStatusButton"
+                                IsVisible="{Binding IsThumbnailUnavailable}"
+                                Command="{Binding ShowThumbnailUnavailableDetailsCommand}"
+                                ToolTip.Tip="{Binding ThumbnailStatusToolTip}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                Margin="0"
+                                MinHeight="0"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Left"
+                                Cursor="Hand"
+                                Focusable="False">
+                            <TextBlock x:Name="ThumbnailStatusTextBlock"
+                                       Text="{Binding ThumbnailStatusText}"
+                                       Foreground="{DynamicResource GridBarForegroundBrush}"
+                                       FontSize="10"
+                                       Opacity="0.8"
+                                       TextDecorations="Underline"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Button>
+                    </Panel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Border CornerRadius="3" Background="#1A808080" Padding="1">
+                            <StackPanel Orientation="Horizontal" Spacing="1">
+                                <Button x:Name="NamesBelowButton"
+                                        Classes="gridPill"
+                                        Classes.active="{Binding IsThumbnailBelow}"
+                                        Content="Below"
+                                        Command="{Binding SetThumbnailsViewCommand}"
+                                        ToolTip.Tip="Names below thumbnails (Ctrl+2)"
+                                        Focusable="False" />
+                                <Button x:Name="NamesOverlayButton"
+                                        Classes="gridPill"
+                                        Classes.active="{Binding IsThumbnailOverlay}"
+                                        Content="Overlay"
+                                        Command="{Binding SetThumbnailsOverlayViewCommand}"
+                                        ToolTip.Tip="Names overlaid on thumbnails (Ctrl+3)"
+                                        Focusable="False" />
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="3" Background="#1A808080" Padding="1">
+                            <StackPanel Orientation="Horizontal" Spacing="1">
+                                <Button x:Name="SizeSmallButton"
+                                        Classes="gridPill"
+                                        Classes.active="{Binding IsSize64}"
+                                        Content="S"
+                                        Command="{Binding SetThumbnailSize64Command}"
+                                        ToolTip.Tip="Small tiles (64px)"
+                                        Focusable="False" />
+                                <Button x:Name="SizeMediumButton"
+                                        Classes="gridPill"
+                                        Classes.active="{Binding IsSize128}"
+                                        Content="M"
+                                        Command="{Binding SetThumbnailSize128Command}"
+                                        ToolTip.Tip="Medium tiles (128px)"
+                                        Focusable="False" />
+                                <Button x:Name="SizeLargeButton"
+                                        Classes="gridPill"
+                                        Classes.active="{Binding IsSize256}"
+                                        Content="L"
+                                        Command="{Binding SetThumbnailSize256Command}"
+                                        ToolTip.Tip="Large tiles (256px)"
+                                        Focusable="False" />
+                                <Button x:Name="SizeExtraLargeButton"
+                                        Classes="gridPill"
+                                        Classes.active="{Binding IsSize512}"
+                                        Content="XL"
+                                        Command="{Binding SetThumbnailSize512Command}"
+                                        ToolTip.Tip="Extra-large tiles (512px)"
+                                        Focusable="False" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Panel>
+        <!-- Row 4: the file list, with this pane's filter text and its "nothing here" line over it.
+             The background is the pane's own, so it stays put when the list is short: with no rows
+             to paint (an empty directory, or a filter that matched nothing) the list draws nothing. -->
+        <Grid x:Name="FileListContainer"
+              Grid.Row="4"
+              Background="{Binding Background}"
+              PointerPressed="OnFileListContainerPointerPressed"
+              ContextRequested="OnFileListContainerContextRequested">
+            <ScrollViewer x:Name="FileListScrollViewer"
+                          AllowAutoHide="False"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Visible">
+                <views:CustomFilesView x:Name="CFW"
+                                       Focusable="True"
+                                       IsFocused="{Binding HasFocus, Mode=OneWayToSource}"
+                                       ItemsSource="{Binding Files}"
+                                       ViewMode="{Binding ViewMode, Mode=OneWay}"
+                                       ThumbnailSize="{Binding ThumbnailSize, Mode=OneWay}"
+                                       PickedItems="{Binding PickedItems, Mode=OneWayToSource}"
+                                       MarkedItems="{Binding MarkedItems, Mode=OneWayToSource}"
+                                       CursorItem="{Binding CursorItem, Mode=OneWayToSource}"
+                                       IsLoading="{Binding IsDelayedLoadingVisible, Mode=OneWay}"
+                                       HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <UserControl.FocusAdorner>
+                        <FocusAdornerTemplate>
+                            <!-- Empty -->
+                        </FocusAdornerTemplate>
+                    </UserControl.FocusAdorner>
+                </views:CustomFilesView>
+            </ScrollViewer>
+
+            <!-- An empty list says why ("no matches" / "no files"), centred, larger and
+                 semi-transparent so it cannot be mistaken for a file row. -->
+            <TextBlock x:Name="EmptyMessageText"
+                       Text="{Binding EmptyMessage}"
+                       IsVisible="{Binding HasEmptyMessage}"
+                       IsHitTestVisible="False"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       TextAlignment="Center"
+                       FontFamily="{StaticResource NunitoFont}"
+                       FontSize="24" Opacity="0.45" />
+
+            <!-- Clickable starter examples shown when inline search opens with an empty query. -->
+            <StackPanel x:Name="SearchStarterHintsPanel"
+                        IsVisible="{Binding IsSearchEmptyQuery}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10">
+                <TextBlock Text="Try a search filter:"
+                           HorizontalAlignment="Center"
+                           FontSize="13"
+                           Opacity="0.65" />
+                <WrapPanel HorizontalAlignment="Center" MaxWidth="520">
+                    <Button Content="ext:cs,axaml" Tag="ext:cs,axaml" Click="OnStarterHintClick" Margin="4" Padding="10,4" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" Focusable="False" />
+                    <Button Content="content:&quot;TODO&quot; ext:cs" Tag="content:&quot;TODO&quot; ext:cs" Click="OnStarterHintClick" Margin="4" Padding="10,4" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" Focusable="False" />
+                    <Button Content="modified:7d size:&gt;1mb" Tag="modified:7d size:&gt;1mb" Click="OnStarterHintClick" Margin="4" Padding="10,4" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" Focusable="False" />
+                    <Button Content="-path:bin/,obj/" Tag="-path:bin/,obj/" Click="OnStarterHintClick" Margin="4" Padding="10,4" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" Focusable="False" />
+                    <Button Content="type:image" Tag="type:image" Click="OnStarterHintClick" Margin="4" Padding="10,4" FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace" FontSize="12" Focusable="False" />
+                </WrapPanel>
+            </StackPanel>
+
+            <!-- M4: Actionable empty-state hint when default hidden/.gitignore exclusions are active. -->
+            <StackPanel x:Name="SearchNoMatchesHintPanel"
+                        IsVisible="{Binding HasNoMatchesWithDefaultExclusions}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10">
+                <TextBlock Text="{Binding SearchNoMatchesHintText}"
+                           HorizontalAlignment="Center"
+                           FontSize="16"
+                           Opacity="0.7"
+                           TextAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                    <Button x:Name="IncludeHiddenHintButton" Content="Include hidden" Click="OnIncludeHiddenHintClick" Padding="10,4" FontSize="12" Focusable="False" />
+                    <Button x:Name="IgnoreGitIgnoreHintButton" Content="Ignore .gitignore" Click="OnIgnoreGitIgnoreHintClick" Padding="10,4" FontSize="12" Focusable="False" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Bottom-center overlays stacked vertically so an active filter badge never collides
+                 with the delayed loading banner during a filtered refresh. -->
+            <StackPanel x:Name="PaneBottomOverlayStack"
+                        Orientation="Vertical"
+                        Spacing="6"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Margin="12,0,12,10">
+                <!-- What was typed into this pane's filter. Shown, never focused: the file list keeps
+                     the keyboard, so the next keystroke still edits the filter, and this is not a row. -->
+                <Border x:Name="FilterOverlay"
+                        IsVisible="{Binding HasFilter}"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Center"
+                        Padding="12,4" CornerRadius="4"
+                        Background="#99000000">
+                    <TextBlock Text="{Binding Filter}"
+                               FontFamily="{StaticResource NunitoFont}"
+                               FontSize="20" Foreground="#FFFFFFFF" />
+                </Border>
+
+                <Border x:Name="PaneLoadingBanner"
+                        IsVisible="{Binding IsDelayedLoadingVisible}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Padding="10,6"
+                        CornerRadius="6"
+                        BorderThickness="1"
+                        Opacity="0.94"
+                        Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                        BorderBrush="{DynamicResource SystemControlTransientBorderBrush}">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock x:Name="PaneLoadingIcon"
+                                   FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                   Text="&#xf110;"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="PaneLoadingText"
+                                   Text="{Binding LoadingIndicatorText}"
+                                   Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                                   FontSize="12"
+                                   MaxWidth="320"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                        <Button x:Name="PaneLoadingCancelButton"
+                                Classes="paneLoadingCancel"
+                                Content="Cancel"
+                                Command="{Binding CancelNavigationCommand}"
+                                Focusable="False"
+                                VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <Border x:Name="PaneErrorBanner"
+                    IsVisible="{Binding HasError}"
+                    VerticalAlignment="Bottom"
+                    HorizontalAlignment="Stretch"
+                    Margin="8"
+                    Padding="10,6"
+                    CornerRadius="4"
+                    BorderThickness="1"
+                    BorderBrush="#C62828"
+                    Background="#FFEBEE">
+                <TextBlock x:Name="PaneErrorText"
+                           Text="{Binding ErrorMessage}"
+                           Foreground="#B71C1C"
+                           FontSize="12"
+                           TextWrapping="Wrap" />
+            </Border>
+        </Grid>
+
+        <!-- Row 5: what the transfer is doing, and how to stop it. -->
+        <Grid Grid.Row="5" ColumnDefinitions="*,Auto" Margin="6,3"
+              IsVisible="{Binding HasTransferStatus}">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding TransferStatus}"
+                           FontSize="12" TextWrapping="Wrap" />
+                <ProgressBar IsVisible="{Binding IsTransferring}"
+                             Minimum="0" Maximum="100"
+                             Value="{Binding Percent}"
+                             Height="6" Margin="0,3,0,0" />
+            </StackPanel>
+            <Button Grid.Column="1"
+                    Content="Cancel"
+                    IsVisible="{Binding IsTransferring}"
+                    Command="{Binding CancelTransferCommand}"
+                    Margin="8,0,0,0" Padding="8,2"
+                    VerticalAlignment="Center" />
+        </Grid>
+
+    </Grid>
+</UserControl>

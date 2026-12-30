@@ -1,0 +1,469 @@
+﻿// Copyright (C) 2023-2026 Will Thomas
+//
+// This file is part of Crab Commander.
+//
+// Crab Commander is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as
+// published by the Free Software Foundation, either version 3 of the
+// License, or (at your option) any later version.
+//
+// Crab Commander is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+
+// Internal gRPC contract between strictly paired CrabCommander client and Server.Grpc releases.
+// Local mode launches the bundled server and remote mode deploys/verifies a SHA-256-matched
+// Server.Grpc binary, so cross-version backwards or forwards wire compatibility is NOT maintained.
+
+syntax = "proto3";
+
+package FileService;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "CrabCommander";
+
+service FileProviderService {
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatRespose);
+  rpc GetFiles (GetFilesRequest) returns (GetFilesResponse);
+  rpc GetFilesStream (GetFilesRequest) returns (stream GetFilesChunk);
+  rpc GetDefaultPath (GetDefaultPathRequest) returns (GetDefaultPathResponse);
+  rpc GetHomePath (GetHomePathRequest) returns (GetHomePathResponse);
+
+  // Copies or moves a whole batch in one call, with the collision policy the caller has
+  // already decided on. The reply is a stream: the server reports one message per finished
+  // item, so the UI can show progress, and the caller cancels by dropping the call, which
+  // reaches this side as ServerCallContext.CancellationToken.
+  //
+  // This replaces the unary MoveFile/CopyFile pair (wire compatibility is deliberately
+  // broken: a move is now the same batched call as a copy, with move = true).
+  rpc TransferFiles (TransferFilesRequest) returns (stream TransferFilesProgress);
+  rpc GetDrives (GetDrivesRequest) returns (GetDrivesResponse);
+  rpc GetVolumeSpace (GetVolumeSpaceRequest) returns (GetVolumeSpaceResponse);
+  rpc ReadFileRange (ReadFileRangeRequest) returns (ReadFileRangeResponse);
+  rpc GenerateThumbnail (FileThumbnailRequest) returns (FileThumbnailResponse);
+  rpc CreateDirectory (CreateDirectoryRequest) returns (CreateDirectoryResponse);
+  rpc Rename (RenameRequest) returns (RenameResponse);
+  rpc CalculateSize (CalculateSizeRequest) returns (stream CalculateSizeProgress);
+  rpc DeleteFiles (DeleteFilesRequest) returns (stream DeleteFilesProgress);
+  rpc GetSearchCapabilities (GetSearchCapabilitiesRequest) returns (SearchCapabilitiesReply);
+  rpc SearchFiles (SearchFilesRequest) returns (stream SearchFilesChunk);
+  rpc SearchContent (SearchContentRequest) returns (stream SearchContentChunk);
+}
+
+message HeartbeatRequest { }
+message HeartbeatRespose { }
+
+message GetDefaultPathRequest { }
+message GetDefaultPathResponse {
+  optional string default_path = 1;
+}
+
+message GetHomePathRequest { }
+message GetHomePathResponse {
+  optional string home_path = 1;
+}
+
+message FileProviderRequest {
+  oneof RequestBody {
+    ShutdownRequest shutdown = 1;
+    GetFilesRequest get_files = 2;
+  }
+}
+
+message FileProviderResponse {
+  oneof ResposeBody {
+    GetFilesResponse get_files = 1;
+  }
+}
+
+message ShutdownRequest { }
+
+message GetFilesRequest {
+  optional string full_path = 1;
+}
+
+message GetFilesResponse {
+  optional string full_path = 1;
+  repeated FileOrDirectory files = 2;
+  optional string parent_path = 3;
+}
+
+message GetFilesChunk {
+  optional string full_path = 1;
+  optional string parent_path = 2;
+  repeated FileOrDirectory files = 3;
+}
+
+message FileOrDirectory {
+  optional string name = 1;
+  optional string full_path = 2;
+  optional google.protobuf.Timestamp last_write_time = 3;
+
+  oneof FSType {
+    PlainFile file = 4;
+    Directory directory = 5;
+  }
+}
+
+// The plain-file half of a FileOrDirectory.
+message PlainFile {
+  optional int64 size_bytes = 1;
+  // Whether the file can be launched, as reported by the server/provider that listed it. On
+  // Linux and macOS this is the executable bit; on Windows it is derived from executable file
+  // extensions.
+  optional bool is_executable = 2;
+} 
+
+message DriveVolumeMetadata {
+  string label = 1;
+  string drive_type = 2;
+  string file_system = 3;
+  optional int64 total_bytes = 4;
+  optional int64 free_bytes = 5;
+  bool is_ready = 6;
+}
+
+message Directory {
+  optional DriveVolumeMetadata drive_info = 1;
+}
+
+// What to do when the destination path already exists. There is deliberately no
+// "unspecified means overwrite": an unset policy is read as SKIP, so no code path can
+// overwrite without the caller having asked for it.
+enum TransferCollision {
+  TRANSFER_COLLISION_UNSPECIFIED = 0;
+  TRANSFER_COLLISION_SKIP = 1;
+  TRANSFER_COLLISION_OVERWRITE = 2;
+  TRANSFER_COLLISION_RENAME = 3;
+}
+
+message TransferFilesRequest {
+  repeated string source_full_paths = 1;
+  optional string target_directory = 2;
+  // false = copy, true = move.
+  optional bool move = 3;
+  optional TransferCollision collision = 4;
+  // false (default) = preserve symlinks/junctions as links; true = dereference targets.
+  optional bool follow_symlinks = 5;
+  // Optional base directory from which each source's relative folder structure is preserved.
+  optional string relative_root_directory = 6;
+}
+
+message TransferFilesProgress {
+  // The item that just finished; empty on the final message.
+  optional string current_path = 1;
+  optional int32 files_done = 2;
+  optional int32 files_total = 3;
+  // Bytes are reported where the provider gets them for free (local file sizes). The
+  // transfer itself uses the system copy/move calls, so there is no byte counter inside
+  // a file and bytes_done steps once per finished file.
+  optional int64 bytes_done = 4;
+  optional int64 bytes_total = 5;
+  optional bool completed = 6;
+  // The summary the server sends once the batch is over; unset on the per-item messages.
+  optional bool cancelled = 7;
+  optional int32 skipped = 8;
+  optional int32 directories_transferred = 9;
+  // Which items the SKIP policy left where they were, so the caller can name them.
+  repeated string skipped_paths = 10;
+  // The items that stopped the batch. Empty on a batch that ran to the end; a batch that did not
+  // has already moved what came before, so the caller needs the name, not just the fact.
+  repeated TransferFailedItem failures = 11;
+}
+
+// One item that stopped a batch: which item, where it was going, and what the file system said
+// about it.
+message TransferFailedItem {
+  optional string source = 1;
+  optional string destination = 2;
+  optional string message = 3;
+}
+
+message GetDrivesRequest {}
+
+message DriveEntry {
+  string name = 1;
+  string root_path = 2;
+  string label = 3;
+  string drive_type = 4;
+  optional int64 total_bytes = 5;
+  optional int64 free_bytes = 6;
+  bool is_ready = 7;
+  string file_system = 8;
+}
+
+message GetDrivesResponse {
+  repeated DriveEntry drives = 1;
+}
+
+message GetVolumeSpaceRequest {
+  optional string path = 1;
+}
+
+message GetVolumeSpaceResponse {
+  optional bool available = 1;
+  optional string root_path = 2;
+  optional int64 total_bytes = 3;
+  optional int64 free_bytes = 4;
+}
+
+message ReadFileRangeRequest {
+  string full_path = 1;
+  int64 offset = 2;
+  int32 length = 3;
+}
+
+message ReadFileRangeResponse {
+  bytes data = 1;
+  int64 total_size = 2;
+  bool eof = 3;
+  optional int64 mtime_utc_ticks = 4;
+}
+
+message FileThumbnailRequest {
+  string full_path = 1;
+  int32 bucket_size = 2;
+}
+
+message FileThumbnailResponse {
+  bool supported = 1;
+  int32 width = 2;
+  int32 height = 3;
+  bytes webp_bytes = 4;
+  int64 file_size = 5;
+  int64 mtime_utc_ticks = 6;
+  optional string error_message = 7;
+}
+
+message CreateDirectoryRequest {
+  string parent_path = 1;
+  string name = 2;
+}
+
+message CreateDirectoryResponse {
+  string full_path = 1;
+}
+
+message RenameRequest {
+  string source_full_path = 1;
+  string new_name = 2;
+}
+
+message RenameResponse {
+  string full_path = 1;
+}
+
+message CalculateSizeRequest {
+  repeated string full_paths = 1;
+}
+
+message CalculateSizeProgress {
+  int32 files_count = 1;
+  int32 directories_count = 2;
+  int64 total_bytes = 3;
+  bool completed = 4;
+  int32 inaccessible_count = 5;
+}
+
+message DeleteFilesRequest {
+  repeated string full_paths = 1;
+  bool use_trash = 2;
+}
+
+message DeleteFilesProgress {
+  optional string current_path = 1;
+  optional int32 items_done = 2;
+  optional int32 items_total = 3;
+  optional bool completed = 4;
+  optional bool cancelled = 5;
+  optional int32 files_deleted = 6;
+  optional int32 directories_deleted = 7;
+  optional int64 bytes_deleted = 8;
+  optional bool used_trash = 9;
+  repeated DeleteFailedItem failures = 10;
+  repeated string deleted_root_paths = 11;
+}
+
+message DeleteFailedItem {
+  optional string path = 1;
+  optional string message = 2;
+}
+
+enum SearchBackendModeProto {
+  SEARCH_BACKEND_AUTO = 0;
+  SEARCH_BACKEND_EXTERNAL_ONLY = 1;
+  SEARCH_BACKEND_INTERNAL_ONLY = 2;
+}
+
+enum PatternMatchModeProto {
+  PATTERN_GLOB = 0;
+  PATTERN_SUBSTRING = 1;
+  PATTERN_REGEX = 2;
+  PATTERN_FUZZY = 3;
+}
+
+enum CaseSensitivityProto {
+  CASE_SMART = 0;
+  CASE_INSENSITIVE = 1;
+  CASE_SENSITIVE = 2;
+}
+
+message GetSearchCapabilitiesRequest {
+  bool force_refresh = 1;
+  string custom_plocate_path = 2;
+  string custom_everything_instance = 3;
+}
+
+message SearchToolStatus {
+  string tool_name = 1;
+  string resolved_path = 2;
+  string version = 3;
+  bool is_available = 4;
+  string status_code = 5;
+  string diagnostic_message = 6;
+}
+
+message SearchCapabilitiesReply {
+  string host_os = 1;
+  SearchToolStatus indexed_search = 2;
+  SearchToolStatus full_text_search = 3;
+}
+
+message NameTermGroupProto {
+  repeated string patterns = 1;
+}
+
+message SearchFilesRequest {
+  repeated string root_paths = 1;
+  string active_directory_hint = 2;
+  string query = 3;
+  PatternMatchModeProto match_mode = 4;
+  CaseSensitivityProto case_sensitivity = 5;
+  SearchBackendModeProto backend_mode = 6;
+
+  // Scope & traversal
+  bool recursive = 7;
+  int32 max_depth = 8;
+  bool folders_only = 9;
+  bool include_hidden = 10;
+  bool respect_ignore_files = 11;
+  bool follow_symlinks = 12;
+  repeated string exclude_globs = 13;
+
+  // Metadata filters
+  optional int64 min_size_bytes = 14;
+  optional int64 max_size_bytes = 15;
+  optional int64 min_modified_utc_ticks = 16;
+  optional int64 max_modified_utc_ticks = 17;
+  string type_filter = 18;
+
+  // Limits & overrides
+  int32 max_results = 19;
+  int32 timeout_ms = 20;
+  string custom_tool_path = 21;
+  string custom_everything_instance = 22;
+
+  // Conjunction-of-facets extensions
+  repeated string include_globs = 23;
+  repeated NameTermGroupProto name_term_groups = 24;
+  repeated string include_path_prefixes = 25;
+  repeated string exclude_name_globs = 26;
+  string exclude_type_filter = 27;
+}
+
+message SearchFileHit {
+  FileOrDirectory entry = 1;
+  int32 rank_score = 2;
+  repeated int32 matched_indices = 3;
+}
+
+message SearchProgressStats {
+  int64 entries_scanned = 1;
+  int64 matches_found = 2;
+  int64 inaccessible_count = 3;
+  int64 skipped_binary_count = 4;
+  int64 skipped_large_file_count = 5;
+  int64 oversized_lines_skipped = 6;
+  int64 elapsed_ms = 7;
+  string engine_used = 8;
+  string fallback_reason = 9;
+  bool truncated = 10;
+  string truncation_reason = 11;
+  repeated string warnings = 12;
+}
+
+message SearchFilesChunk {
+  repeated SearchFileHit hits = 1;
+  SearchProgressStats progress = 2;
+  bool is_final = 3;
+}
+
+message SearchContentRequest {
+  repeated string root_paths = 1;
+  string query = 2;
+  bool is_regex = 3;
+  CaseSensitivityProto case_sensitivity = 4;
+  bool whole_word = 5;
+
+  // Scope, traversal & composable metadata filters
+  bool recursive = 6;
+  int32 max_depth = 7;
+  repeated string include_globs = 8;
+  repeated string exclude_globs = 9;
+  bool include_hidden = 10;
+  bool respect_ignore_files = 11;
+  bool follow_symlinks = 12;
+  bool include_binary = 13;
+  int32 context_lines = 14;
+  optional int64 min_size_bytes = 15;
+  int64 max_file_size_bytes = 16;
+  optional int64 min_modified_utc_ticks = 17;
+  optional int64 max_modified_utc_ticks = 18;
+  string type_filter = 19;
+
+  // Caps
+  int32 max_matches_per_file = 20;
+  int32 max_total_matches = 21;
+  int32 max_files = 22;
+  int32 timeout_ms = 23;
+
+  // Conjunction-of-facets extensions
+  optional int64 max_size_bytes = 24;
+  repeated NameTermGroupProto name_term_groups = 25;
+  repeated string include_path_prefixes = 26;
+  repeated string exclude_name_globs = 27;
+  string exclude_type_filter = 28;
+}
+
+message SubmatchSpan {
+  int32 char_start = 1;
+  int32 char_length = 2;
+}
+
+message ContentLineMatch {
+  int32 line_number = 1;
+  int64 absolute_byte_offset = 2;
+  string line_text = 3;
+  bool line_truncated = 4;
+  bool is_context = 5;
+  repeated SubmatchSpan submatches = 6;
+}
+
+message SearchContentFileResult {
+  FileOrDirectory file = 1;
+  repeated ContentLineMatch lines = 2;
+  int32 total_matches_in_file = 3;
+  bool per_file_cap_reached = 4;
+  optional int64 binary_offset = 5;
+}
+
+message SearchContentChunk {
+  repeated SearchContentFileResult files = 1;
+  SearchProgressStats progress = 2;
+  bool is_final = 3;
+}

@@ -1,0 +1,166 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:commands="clr-namespace:CrabCommander.UI.Commands"
+             xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="CrabCommander.UI.Views.CommandPaletteView"
+             x:DataType="viewModels:CommandPaletteViewModel"
+             IsVisible="{Binding IsOpen}">
+    <UserControl.Styles>
+        <Style Selector="TextBox#QueryBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogForegroundBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource DialogAccentBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,4" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox#QueryBox /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBox#QueryBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBox#QueryBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="ListBox#ResultsList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="ListBox#ResultsList ListBoxItem">
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogForegroundBrush}" />
+        </Style>
+        <Style Selector="ListBox#ResultsList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+        </Style>
+        <Style Selector="ListBox#ResultsList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The whole window area, so a click outside the palette can be told apart from one inside it. -->
+    <Grid x:Name="OutsideArea" Background="#66000000" PointerPressed="OnOutsidePointerPressed">
+        <Border x:Name="PalettePanel"
+                Width="540" MaxHeight="360"
+                HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,44,0,0"
+                Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                BoxShadow="0 12 32 0 #55000000"
+                ClipToBounds="True">
+            <DockPanel>
+                <!-- Top search strip -->
+                <Border DockPanel.Dock="Top"
+                        Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                        BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="12,6">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0"
+                                   FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource DialogAccentBrush}"
+                                   Text="&#xf002;"
+                                   VerticalAlignment="Center" />
+                        <TextBox x:Name="QueryBox"
+                                 Grid.Column="1"
+                                 PlaceholderText="Type a command or action..."
+                                 Text="{Binding Query, Mode=TwoWay}" />
+                        <Border Grid.Column="2"
+                                Background="{DynamicResource DialogKeycapBackgroundBrush}"
+                                BorderBrush="{DynamicResource DialogKeycapBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="5,2"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="ESC"
+                                       FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                       FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Bottom compact navigation hint bar -->
+                <Border DockPanel.Dock="Bottom"
+                        Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                        BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="12,5">
+                    <TextBlock Text="↑↓ Navigate   ·   ↵ Run   ·   Esc Close"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                </Border>
+
+                <!-- Command results -->
+                <ListBox x:Name="ResultsList"
+                         ItemsSource="{Binding Items}"
+                         SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                         DoubleTapped="OnResultsDoubleTapped">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="commands:RankedCommand">
+                            <!-- A command that cannot run yet is listed but dimmed. -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Opacity="{Binding Opacity}">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Command.Title}"
+                                           FontSize="12.5"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Border Grid.Column="1"
+                                        IsVisible="{Binding Command.Gesture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        Background="{DynamicResource DialogKeycapBackgroundBrush}"
+                                        BorderBrush="{DynamicResource DialogKeycapBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="3"
+                                        Padding="6,1.5"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Command.Gesture}"
+                                               FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                               FontSize="10.5"
+                                               Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

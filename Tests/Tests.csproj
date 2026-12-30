@@ -1,0 +1,78 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <RootNamespace>CrabCommander.Tests</RootNamespace>
+        <DefaultItemExcludes>$(DefaultItemExcludes);MacNativeTestHost/**</DefaultItemExcludes>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Headless" Version="12.1.3" />
+        <PackageReference Include="Avalonia.Skia" Version="12.1.3" />
+        <PackageReference Include="coverlet.collector" Version="10.0.0">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.4.0" />
+        <PackageReference Include="xunit" Version="2.9.3" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit"/>
+        <Using Include="CrabCommander.Benchmarks"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Benchmarks\Benchmarks.csproj" />
+      <ProjectReference Include="..\Common\Common.csproj" />
+      <ProjectReference Include="..\Decoder.Worker\Decoder.Worker.csproj" />
+      <ProjectReference Include="..\MockServer\MockServer.csproj" />
+      <ProjectReference Include="..\Server.Grpc\Server.Grpc.csproj" />
+      <ProjectReference Include="..\UI\UI.csproj" />
+      <ProjectReference Include="..\tools\CiRunner\CiRunner.csproj" />
+      <ProjectReference Include="..\tools\ReleaseBuilder\ReleaseBuilder.csproj" />
+      <ProjectReference Include="MacNativeTestHost\MacNativeTestHost.csproj" ReferenceOutputAssembly="false" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <AssemblyMetadata Include="MacNativeTestHostPath" Value="$(MSBuildProjectDirectory)/MacNativeTestHost/bin/$(Configuration)/$(TargetFramework)/MacNativeTestHost.dll" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Include="..\UI.Desktop\filesystem.yaml" Link="filesystem.yaml" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="true" />
+    </ItemGroup>
+
+</Project>

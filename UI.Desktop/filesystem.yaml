@@ -1,0 +1,200 @@
+# Copyright (C) 2023-2026 Will Thomas
+#
+# This file is part of Crab Commander.
+#
+# Crab Commander is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# Crab Commander is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+
+- Name: "Applications"
+  IsDirectory: true
+  Children:
+    - Name: "Safari.app"
+      IsDirectory: true
+    - Name: "Mail.app"
+      IsDirectory: true
+    - Name: "CrabCommander.app"
+      IsDirectory: true
+      Children:
+        - Name: "Contents"
+          IsDirectory: true
+          Children:
+            - Name: "MacOS"
+              IsDirectory: true
+              Children:
+                - Name: "CrabCommander"
+                  IsDirectory: false
+                  Size: 45600000
+            - Name: "Resources"
+              IsDirectory: true
+              Children:
+                - Name: "AppIcon.icns"
+                  IsDirectory: false
+                  Size: 10405
+- Name: "Library"
+  IsDirectory: true
+  Children:
+    - Name: "Application Support"
+      IsDirectory: true
+    - Name: "Caches"
+      IsDirectory: true
+    - Name: "Fonts"
+      IsDirectory: true
+- Name: "SlowTransfers"
+  IsDirectory: true
+  Children:
+    - Name: "backup-archive-8gb.tar.zst"
+      IsDirectory: false
+      Size: 8589934592
+      TransferDelayMs: 6000
+    - Name: "raw-footage-2gb.mov"
+      IsDirectory: false
+      Size: 2147483648
+      TransferDelayMs: 3000
+    - Name: "batch-10-files"
+      IsDirectory: true
+      Children:
+        - Name: "part-01.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-02.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-03.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-04.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-05.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-06.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-07.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-08.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-09.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+        - Name: "part-10.bin"
+          IsDirectory: false
+          Size: 262144000
+          TransferDelayMs: 800
+- Name: "System"
+  IsDirectory: true
+  Children:
+    - Name: "Library"
+      IsDirectory: true
+      Children:
+        - Name: "CoreServices"
+          IsDirectory: true
+- Name: "Users"
+  IsDirectory: true
+  Children:
+    - Name: "Shared"
+      IsDirectory: true
+    - Name: "neo"
+      IsDirectory: true
+      Children:
+        - Name: "Desktop"
+          IsDirectory: true
+          Children:
+            - Name: "project_notes.txt"
+              IsDirectory: false
+              Size: 4521
+            - Name: "Screenshot 2026-04-03 at 10.30.22 AM.png"
+              IsDirectory: false
+              Size: 120405
+        - Name: "Documents"
+          IsDirectory: true
+          Children:
+            - Name: "Tax Returns"
+              IsDirectory: true
+              Children:
+                - Name: "2025_return.pdf"
+                  IsDirectory: false
+                  Size: 450000
+            - Name: "invoice.pdf"
+              IsDirectory: false
+              Size: 45000
+            - Name: "notes.txt"
+              IsDirectory: false
+              Size: 1200
+        - Name: "Downloads"
+          IsDirectory: true
+          Children:
+            - Name: "ubuntu-24.04-desktop-amd64.iso"
+              IsDirectory: false
+              Size: 5120000000
+              TransferDelayMs: 5000
+            - Name: "installer.pkg"
+              IsDirectory: false
+              Size: 153000000
+        - Name: "Movies"
+          IsDirectory: true
+          Children:
+            - Name: "vacation_video.mp4"
+              IsDirectory: false
+              Size: 850000000
+              TransferDelayMs: 3000
+        - Name: "Music"
+          IsDirectory: true
+          Children:
+            - Name: "Music Library.musiclibrary"
+              IsDirectory: true
+        - Name: "Pictures"
+          IsDirectory: true
+          Children:
+            - Name: "vacation.jpg"
+              IsDirectory: false
+              Size: 1560000
+            - Name: "family.png"
+              IsDirectory: false
+              Size: 2200000
+            - Name: "Photos Library.photoslibrary"
+              IsDirectory: true
+        - Name: "Public"
+          IsDirectory: true
+- Name: "Volumes"
+  IsDirectory: true
+- Name: "bin"
+  IsDirectory: true
+  Children:
+    - Name: "bash"
+      IsDirectory: false
+      Size: 1111111
+    - Name: "ls"
+      IsDirectory: false
+      Size: 40000
+- Name: "etc"
+  IsDirectory: true
+  Children:
+    - Name: "hosts"
+      IsDirectory: false
+      Size: 123
+    - Name: "passwd"
+      IsDirectory: false
+      Size: 555

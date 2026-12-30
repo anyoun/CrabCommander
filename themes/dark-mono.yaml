@@ -1,0 +1,50 @@
+# Copyright (C) 2023-2026 Will Thomas
+#
+# This file is part of Crab Commander.
+#
+# Crab Commander is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# Crab Commander is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+
+# Crab Commander file list theme: Dark Mono (dense monospace using bundled Fira Code).
+# Edit a copy of this file (keep the name or pick a new one) and put it in the
+# themes/ directory next to settings.db to override the shipped themes.
+# All colours are #RRGGBB or #AARRGGBB.
+
+ActiveBackground: '#16191D'     # deep slate-charcoal background of the focused panel
+InactiveBackground: '#0F1215'   # darker obsidian background of the other panel
+ActiveForeground: '#E2E8F0'     # crisp cool-white file names in the focused panel
+InactiveForeground: '#7E8A9A'   # muted slate file names in the other panel
+SelectedForeground: '#5EEAD4'   # emerald-mint for selected rows
+CursorBackground: '#1E3A57'     # deep steel-blue fill behind the cursor row
+CursorOutline: '#60A5FA'        # sky-blue dashed outline around the cursor row
+IsLoadingOverlay: '#6616191D'   # slate overlay while a listing is loading (AARRGGBB)
+MatchHighlight: '#78D97706'     # amber highlight behind matched characters (AARRGGBB)
+
+# Colour of each file-type icon, keyed by the FileTypeCategory name.
+Icons:
+  Directory: '#FBBF24'
+  Image: '#4ADE80'
+  Video: '#C084FC'
+  Audio: '#F472B6'
+  Document: '#60A5FA'
+  Spreadsheet: '#86EFAC'
+  Presentation: '#FB923C'
+  Archive: '#D6B17E'
+  Code: '#38BDF8'
+  Executable: '#2DD4BF'
+  Library: '#94A3B8'
+
+FontFamily: 'Fira Code'
+FontSize: 12
+RowHeight: 15                   # minimum row height; rows expand automatically if the font is taller
+ColumnPadding: 3

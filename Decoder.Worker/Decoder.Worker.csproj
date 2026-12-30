@@ -1,0 +1,58 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>CrabCommander.DecoderWorkerHost</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="bblanchon.PDFium.Linux" Version="160.0.8193" />
+    <PackageReference Include="bblanchon.PDFium.macOS" Version="160.0.8193" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="160.0.8193" />
+    <PackageReference Include="CrabCommander.FFmpeg.Native.linux-arm64" Version="9.0.3" />
+    <PackageReference Include="CrabCommander.FFmpeg.Native.linux-x64" Version="9.0.3" />
+    <PackageReference Include="CrabCommander.FFmpeg.Native.osx-arm64" Version="9.0.3" />
+    <PackageReference Include="CrabCommander.FFmpeg.Native.win-arm64" Version="9.0.3" />
+    <PackageReference Include="CrabCommander.FFmpeg.Native.win-x64" Version="9.0.3" />
+    <PackageReference Include="FFmpeg.AutoGen.Bindings.DynamicallyLoaded" Version="9.0.1.1" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Common\Common.csproj" />
+  </ItemGroup>
+
+  <!-- Optional override: pass -p:FFmpegBundleDir=/path/to/ffmpeg9-libs to bundle custom FFmpeg 9.x
+       shared libraries directly into WorkerDirectory/ffmpeg/. -->
+  <ItemGroup Condition="'$(FFmpegBundleDir)' != '' and Exists('$(FFmpegBundleDir)')">
+    <Content Include="$(FFmpegBundleDir)/*.dll;$(FFmpegBundleDir)/*.dylib;$(FFmpegBundleDir)/*.so*"
+             Link="ffmpeg/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,50 @@
+# Copyright (C) 2023-2026 Will Thomas
+#
+# This file is part of Crab Commander.
+#
+# Crab Commander is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# Crab Commander is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+
+# Crab Commander file list theme: High Contrast (accessibility).
+# Edit a copy of this file (keep the name or pick a new one) and put it in the
+# themes/ directory next to settings.db to override the shipped themes.
+# All colours are #RRGGBB or #AARRGGBB.
+
+ActiveBackground: '#000000'     # pure black background of the focused panel
+InactiveBackground: '#141414'   # near-black background of the other panel
+ActiveForeground: '#FFFFFF'     # pure white file names in the focused panel
+InactiveForeground: '#C0C0C0'   # bright silver file names in the other panel
+SelectedForeground: '#FFFF00'   # vivid yellow for selected rows
+CursorBackground: '#004BA0'     # high-contrast deep cobalt fill behind the cursor row
+CursorOutline: '#FFFFFF'        # crisp white dashed outline around the cursor row
+IsLoadingOverlay: '#66000000'   # black overlay while a listing is loading (AARRGGBB)
+MatchHighlight: '#66B85C00'     # warm amber highlight behind matched characters (AARRGGBB)
+
+# Colour of each file-type icon, keyed by the FileTypeCategory name.
+Icons:
+  Directory: '#FFD700'
+  Image: '#00FF7F'
+  Video: '#DF80FF'
+  Audio: '#FF80BF'
+  Document: '#66C2FF'
+  Spreadsheet: '#80FF40'
+  Presentation: '#FF9933'
+  Archive: '#E6C35C'
+  Code: '#00FFFF'
+  Executable: '#33FFD6'
+  Library: '#B8D4E3'
+
+FontFamily: 'Nunito'
+FontSize: 14
+RowHeight: 15                   # minimum row height; rows expand automatically for 14pt text
+ColumnPadding: 3

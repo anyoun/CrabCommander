@@ -1,0 +1,161 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        x:Class="CrabCommander.UI.Views.AboutDialogView"
+        x:DataType="viewModels:AboutDialogViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+        Foreground="{DynamicResource DialogForegroundBrush}"
+        Width="430"
+        SizeToContent="Height"
+        MinWidth="360"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+    <Window.Styles>
+        <Style Selector="Button.dialogLinkBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="Margin" Value="-4,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogLinkBrush}" />
+        </Style>
+        <Style Selector="Button.dialogLinkBtn /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.dialogLinkBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogLinkHoverForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.dialogLinkBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogLinkHoverForegroundBrush}" />
+        </Style>
+        <Style Selector="Button.dialogLinkBtn TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DialogLinkBrush}" />
+            <Setter Property="TextDecorations" Value="{x:Null}" />
+        </Style>
+        <Style Selector="Button.dialogLinkBtn:pointerover TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DialogLinkHoverForegroundBrush}" />
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
+        <Style Selector="Button.dialogLinkBtn:pressed TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DialogLinkHoverForegroundBrush}" />
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
+    </Window.Styles>
+    <DockPanel>
+        <!-- Header strip -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Grid.Column="0"
+                        Width="36"
+                        Height="36"
+                        CornerRadius="7"
+                        Background="{DynamicResource DialogCardBackgroundBrush}"
+                        BorderBrush="{DynamicResource DialogBorderBrush}"
+                        BorderThickness="1"
+                        VerticalAlignment="Center">
+                    <TextBlock FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                               FontSize="16"
+                               Foreground="{DynamicResource DialogAccentBrush}"
+                               Text="&#xf0a0;"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ApplicationName}"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource DialogForegroundBrush}" />
+                    <Border Background="{DynamicResource DialogKeycapBackgroundBrush}"
+                            BorderBrush="{DynamicResource DialogKeycapBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            Padding="6,1"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding VersionText}"
+                                   FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Footer strip -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="14,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Close"
+                        Command="{Binding CloseCommand}"
+                        IsDefault="True"
+                        IsCancel="True"
+                        MinWidth="80"
+                        Padding="14,5"
+                        HorizontalContentAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- Details card -->
+        <Border Margin="14,12"
+                Background="{DynamicResource DialogCardBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12,10">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Description}"
+                           FontSize="12.5"
+                           Foreground="{DynamicResource DialogForegroundBrush}"
+                           TextWrapping="Wrap" />
+                <Border BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="0,8,0,0">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding LicenseNotice}"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource DialogMutedForegroundBrush}"
+                                   TextWrapping="Wrap" />
+                        <Button x:Name="RepositoryLinkButton"
+                                Classes="dialogLinkBtn"
+                                Command="{Binding OpenRepositoryCommand}">
+                            <TextBlock x:Name="RepositoryLinkText"
+                                       Text="{Binding RepositoryUrl}"
+                                       FontSize="11.5" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+    </DockPanel>
+</Window>

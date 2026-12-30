@@ -1,0 +1,245 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="24"
+             x:Class="CrabCommander.UI.Views.PathBreadcrumbBar"
+             x:DataType="viewModels:PaneViewModel"
+             Focusable="False"
+             IsTabStop="False">
+    <UserControl.Styles>
+        <Style Selector="Border.rootDriveGroup">
+            <Setter Property="Background" Value="#12808080" />
+            <Setter Property="BorderBrush" Value="#24808080" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+        </Style>
+        <Style Selector="Button.rootDriveSeg">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource NavBarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3,0,0,3" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontFamily" Value="{StaticResource NunitoFont}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.rootDriveSeg /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.rootDriveSeg:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+        <Style Selector="Button.rootDriveSeg:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#30808080" />
+        </Style>
+        <Style Selector="Button.rootDriveDrop">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="0,3,3,0" />
+            <Setter Property="Width" Value="18" />
+            <Setter Property="MinWidth" Value="18" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.rootDriveDrop /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.rootDriveDrop:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+        <Style Selector="Button.rootDriveDrop:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#30808080" />
+        </Style>
+
+        <Style Selector="Button.breadcrumbSegment">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource NavBarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="5,2" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontFamily" Value="{StaticResource NunitoFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.breadcrumbSegment /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.breadcrumbSegment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+        <Style Selector="Button.breadcrumbSegment:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#30808080" />
+        </Style>
+        <Style Selector="Button.breadcrumbEditBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="MinWidth" Value="22" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Opacity" Value="0.28" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid#BreadcrumbRoot:pointerover Button.breadcrumbEditBtn">
+            <Setter Property="Opacity" Value="0.65" />
+        </Style>
+        <Style Selector="Button.breadcrumbEditBtn:pointerover">
+            <Setter Property="Opacity" Value="1.0" />
+        </Style>
+        <Style Selector="Button.breadcrumbEditBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid x:Name="BreadcrumbRoot" ColumnDefinitions="*,Auto" Background="Transparent">
+        <DockPanel x:Name="BreadcrumbsArea"
+                   Grid.Column="0"
+                   LastChildFill="True"
+                   ClipToBounds="True"
+                   Background="Transparent"
+                   PointerPressed="OnEmptySpacePointerPressed">
+            <Border x:Name="RootDriveSplitGroup"
+                    DockPanel.Dock="Left"
+                    Classes="rootDriveGroup"
+                    IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
+                    <Button x:Name="RootDriveSegmentButton"
+                            Classes="rootDriveSeg"
+                            Focusable="False"
+                            IsTabStop="False"
+                            ToolTip.Tip="Navigate to drive root"
+                            Click="OnRootDriveSegmentClick">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <TextBlock x:Name="RootDriveIconText"
+                                       FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                                       FontSize="10.5"
+                                       Opacity="0.76"
+                                       Text="&#xf0a0;"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="RootDriveLabelText"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Border Width="1"
+                            Height="12"
+                            Background="#28808080"
+                            VerticalAlignment="Center" />
+                    <Button x:Name="RootDrivePickerButton"
+                            Classes="rootDriveDrop"
+                            Focusable="False"
+                            IsTabStop="False"
+                            ToolTip.Tip="Switch drive or volume (Alt+F1 Left / Alt+F2 Right)"
+                            Click="OnRootDrivePickerClick">
+                        <Viewbox Width="8" Height="8" Stretch="Uniform">
+                            <Canvas Width="12" Height="12">
+                                <Path Data="M 2.5,4.25 L 6,7.75 L 9.5,4.25"
+                                      Stroke="{DynamicResource NavBarForegroundBrush}"
+                                      StrokeThickness="1.75"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round" />
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <Viewbox x:Name="RootTrailingChevron"
+                     DockPanel.Dock="Left"
+                     Width="9"
+                     Height="9"
+                     Stretch="Uniform"
+                     VerticalAlignment="Center"
+                     Margin="1,0"
+                     Opacity="0.38"
+                     IsHitTestVisible="False"
+                     IsVisible="False">
+                <Canvas Width="12" Height="12">
+                    <Path Data="M 4.5,2.5 L 8,6 L 4.5,9.5"
+                          Stroke="{DynamicResource NavBarForegroundBrush}"
+                          StrokeThickness="1.5"
+                          StrokeLineCap="Round"
+                          StrokeJoin="Round" />
+                </Canvas>
+            </Viewbox>
+
+            <Button x:Name="OverflowButton"
+                    DockPanel.Dock="Left"
+                    Classes="breadcrumbSegment"
+                    Content="..."
+                    ToolTip.Tip="Hidden parent folders"
+                    IsVisible="False"
+                    Focusable="False"
+                    IsTabStop="False"
+                    Click="OnOverflowButtonClick" />
+            <StackPanel x:Name="SegmentsPanel"
+                        DockPanel.Dock="Left"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center" />
+            <Border x:Name="EmptySpaceTarget"
+                    Background="Transparent"
+                    Cursor="IBeam"
+                    MinWidth="12"
+                    PointerPressed="OnEmptySpacePointerPressed" />
+        </DockPanel>
+
+        <Button x:Name="EditPathIconButton"
+                Grid.Column="1"
+                Classes="breadcrumbEditBtn"
+                ToolTip.Tip="Edit path"
+                Focusable="False"
+                IsTabStop="False"
+                Click="OnEditPathButtonClick">
+            <Viewbox Width="11" Height="11" Stretch="Uniform">
+                <Canvas Width="14" Height="14">
+                    <Path Data="M 9.8,2.2 L 11.8,4.2 L 5,11 L 2.5,11.5 L 3,9 Z M 8.3,3.7 L 10.3,5.7"
+                          Stroke="{DynamicResource NavBarForegroundBrush}"
+                          StrokeThickness="1.35"
+                          StrokeLineCap="Round"
+                          StrokeJoin="Round" />
+                </Canvas>
+            </Viewbox>
+        </Button>
+    </Grid>
+</UserControl>

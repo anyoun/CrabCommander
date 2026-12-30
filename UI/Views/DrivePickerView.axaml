@@ -1,0 +1,207 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="CrabCommander.UI.Views.DrivePickerView"
+             x:DataType="viewModels:DrivePickerViewModel"
+             IsVisible="{Binding IsOpen}">
+    <UserControl.Styles>
+        <Style Selector="ListBox.compactDriveList ListBoxItem">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="OutsideArea" Background="#66000000" PointerPressed="OnOutsidePointerPressed">
+        <Border x:Name="DrivePickerPanel"
+                Width="520" MaxHeight="420"
+                Focusable="True"
+                KeyDown="OnFilterKeyDown"
+                HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,48,0,0"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                BorderThickness="1" CornerRadius="6">
+            <DockPanel>
+                <!-- Header -->
+                <Border DockPanel.Dock="Top"
+                        BorderBrush="#22808080" BorderThickness="0,0,0,1"
+                        Padding="10,6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Title}"
+                                   FontWeight="SemiBold"
+                                   FontSize="13.5"
+                                   VerticalAlignment="Center" />
+                        <Button x:Name="CloseDrivePickerButton"
+                                Grid.Column="1"
+                                Content="✕"
+                                Click="OnCloseClicked"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="6,2"
+                                Focusable="False" />
+                    </Grid>
+                </Border>
+
+                <!-- Filter box -->
+                <TextBox x:Name="FilterBox"
+                         DockPanel.Dock="Top"
+                         Margin="8,6,8,4"
+                         MinHeight="28"
+                         Padding="8,4"
+                         FontSize="12.5"
+                         PlaceholderText="Type to filter drives..."
+                         Text="{Binding Query, Mode=TwoWay}"
+                         KeyDown="OnFilterKeyDown" />
+
+                <!-- Footer hint -->
+                <Border DockPanel.Dock="Bottom"
+                        BorderBrush="#1A808080" BorderThickness="0,1,0,0"
+                        Padding="10,4">
+                    <TextBlock Text="Click or Enter open  ·  ↑↓ Select  ·  Esc Close"
+                               FontSize="11" Opacity="0.65" />
+                </Border>
+
+                <!-- Body: loading, error, empty, no matches, or Variation C volume list -->
+                <Grid MinHeight="100">
+                    <TextBlock Text="Loading drives and volumes..."
+                               IsVisible="{Binding IsLoading}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="16" Opacity="0.7" />
+
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               IsVisible="{Binding HasError}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Margin="16" />
+
+                    <TextBlock Text="{Binding EmptyMessage}"
+                               IsVisible="{Binding ShowEmptyState}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="16" Opacity="0.7" />
+
+                    <TextBlock Text="{Binding NoMatchesMessage}"
+                               IsVisible="{Binding ShowNoMatches}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="16" Opacity="0.7" />
+
+                    <ListBox x:Name="DriveList"
+                             Classes="compactDriveList"
+                             Padding="2"
+                             ItemsSource="{Binding Items}"
+                             SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                             IsVisible="{Binding HasItems}"
+                             PointerReleased="OnListPointerReleased"
+                             KeyDown="OnFilterKeyDown">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="viewModels:DriveItemViewModel">
+                                <Grid ColumnDefinitions="34,*,144" ToolTip.Tip="{Binding RootPath}">
+                                    <!-- Fixed 34px slot: letter badge on Windows, crisp drive-type icon on Linux/macOS -->
+                                    <Grid Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                        <Border IsVisible="{Binding HasLetterBadge}"
+                                                Width="26" Height="22"
+                                                CornerRadius="3"
+                                                BorderThickness="1"
+                                                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                                            <TextBlock Text="{Binding LetterBadge}"
+                                                       FontSize="11.5"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                        <Border IsVisible="{Binding ShowDriveIcon}"
+                                                Width="26" Height="22">
+                                            <Viewbox Width="15" Height="15" Stretch="Uniform">
+                                                <Canvas Width="16" Height="16">
+                                                    <Path IsVisible="{Binding IsFixedIcon}"
+                                                          Data="M 2.5,4.5 L 13.5,4.5 L 13.5,11.5 L 2.5,11.5 Z M 10.5,8 L 11.5,8 M 4.5,8 L 8,8"
+                                                          Stroke="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                                                          StrokeThickness="1.4"
+                                                          StrokeLineCap="Round"
+                                                          StrokeJoin="Round" />
+                                                    <Path IsVisible="{Binding IsRemovableIcon}"
+                                                          Data="M 5.5,2 L 10.5,2 L 10.5,11.5 C 10.5,12.6 9.6,13.5 8.5,13.5 L 7.5,13.5 C 6.4,13.5 5.5,12.6 5.5,11.5 Z M 7,4.5 L 7,6.5 M 9,4.5 L 9,6.5 M 4.5,8 L 11.5,8"
+                                                          Stroke="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                                                          StrokeThickness="1.4"
+                                                          StrokeLineCap="Round"
+                                                          StrokeJoin="Round" />
+                                                    <Path IsVisible="{Binding IsNetworkIcon}"
+                                                          Data="M 2.5,3.5 L 13.5,3.5 L 13.5,9.5 L 2.5,9.5 Z M 8,9.5 L 8,12.5 M 3.5,12.5 L 12.5,12.5"
+                                                          Stroke="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                                                          StrokeThickness="1.4"
+                                                          StrokeLineCap="Round"
+                                                          StrokeJoin="Round" />
+                                                </Canvas>
+                                            </Viewbox>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Primary label + non-redundant type/mount metadata -->
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1" Margin="2,0,10,0">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding DisplayLabel}"
+                                                       FontSize="12.5"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <Border Grid.Column="1"
+                                                    IsVisible="{Binding IsCurrentDrive}"
+                                                    Padding="5,0"
+                                                    Margin="6,0,0,0"
+                                                    CornerRadius="3"
+                                                    Background="#262F80ED"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="current"
+                                                           FontSize="10"
+                                                           FontWeight="SemiBold" />
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Subtitle}"
+                                                   FontSize="11"
+                                                   Opacity="0.68"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <!-- Fixed-width aligned capacity column -->
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
+                                        <TextBlock Text="{Binding SpaceSummary}"
+                                                   FontSize="11"
+                                                   Opacity="0.82"
+                                                   HorizontalAlignment="Right" />
+                                        <ProgressBar IsVisible="{Binding HasCapacity}"
+                                                     Minimum="0" Maximum="100"
+                                                     Value="{Binding UsedPercent}"
+                                                     Height="4"
+                                                     MinWidth="0"
+                                                     HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

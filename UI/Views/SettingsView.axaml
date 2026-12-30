@@ -1,0 +1,320 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CrabCommander.UI.ViewModels"
+        x:Class="CrabCommander.UI.Views.SettingsView"
+        x:DataType="vm:SettingsViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="CrabCommander - Settings"
+        Width="720"
+        Height="520"
+        MinWidth="620"
+        MinHeight="440"
+        CanResize="True">
+    <Window.Styles>
+        <Style Selector="ListBox#SectionNavList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="ListBox#SectionNavList ListBoxItem">
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel Margin="14" LastChildFill="True">
+        <StackPanel DockPanel.Dock="Bottom"
+                    Margin="0,12,0,0"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8">
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    IsCancel="True"
+                    MinWidth="90"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center" />
+            <Button Content="OK"
+                    Command="{Binding OkCommand}"
+                    IsDefault="True"
+                    Classes="accent"
+                    FontWeight="SemiBold"
+                    MinWidth="90"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="175,12,*">
+            <!-- Left scrollable master section rail -->
+            <Border Grid.Column="0"
+                    BorderBrush="{DynamicResource SystemControlBaseLowBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Background="{DynamicResource SystemRegionBrush}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ListBox x:Name="SectionNavList"
+                             ItemsSource="{Binding Sections}"
+                             SelectedItem="{Binding SelectedSectionItem, Mode=TwoWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:SettingsSectionItem">
+                                <TextBlock Text="{Binding Title}" FontSize="13" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Right detail panel -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12" Margin="2,0,6,0">
+                    <!-- Appearance -->
+                    <StackPanel x:Name="AppearanceSectionPanel" Spacing="12" IsVisible="{Binding IsAppearanceSection}">
+                        <TextBlock Text="Appearance" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="File list theme" FontWeight="SemiBold" />
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding ThemeNames}"
+                                  SelectedItem="{Binding SelectedThemeName}" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Opacity="0.7"
+                                   Text="Themes are read from a themes/ subdirectory next to the executable and next to settings.db. A theme in the settings.db directory overrides a shipped theme with the same name." />
+                        <CheckBox Content="Show compact top menu bar (Ctrl+Shift+M)"
+                                  IsChecked="{Binding ShowMenuBar}"
+                                  IsVisible="{Binding IsCompactMenuBarSupported}" />
+                    </StackPanel>
+
+                    <!-- General -->
+                    <StackPanel x:Name="GeneralSectionPanel" Spacing="12" IsVisible="{Binding IsGeneralSection}">
+                        <TextBlock Text="General" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="Browsing" FontWeight="SemiBold" />
+                        <CheckBox x:Name="AutoRefreshLocalFoldersCheckBox"
+                                  IsChecked="{Binding AutoRefreshLocalFolders}">
+                            <TextBlock Text="Automatically refresh local folders when files change on disk"
+                                       TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock TextWrapping="Wrap"
+                                   Opacity="0.7"
+                                   FontSize="11"
+                                   Text="Watches local directories for external changes and refreshes silently while preserving scroll position, cursor, and selection. Remote SSH folders are not watched." />
+                    </StackPanel>
+
+                    <!-- Editor & Preview -->
+                    <StackPanel x:Name="EditorPreviewSectionPanel" Spacing="12" IsVisible="{Binding IsEditorAndPreviewSection}">
+                        <TextBlock Text="Editor &amp; Preview" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="External editor (F4)" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBox Grid.Column="0"
+                                     x:Name="ExternalEditorBox"
+                                     Text="{Binding ExternalEditorCommand}"
+                                     PlaceholderText="e.g. code --wait, subl -w, notepad++ (blank = $VISUAL / $EDITOR / OS default)" />
+                            <Button Grid.Column="1"
+                                    Content="Browse..."
+                                    Click="OnBrowseExternalEditorClick" />
+                        </Grid>
+                        <CheckBox Content="Open external editor in a terminal window"
+                                  IsChecked="{Binding ExternalEditorUseTerminal}" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Opacity="0.7"
+                                   FontSize="11"
+                                   Text="Leave blank to use $VISUAL / $EDITOR on Unix or the OS default handler. Optional {file} placeholder controls where the file path is inserted. Common terminal editors (vim, nvim, nano, hx) open in a terminal automatically." />
+
+                        <Separator />
+
+                        <TextBlock Text="File preview sandbox (this client)" FontWeight="SemiBold" />
+                        <CheckBox Content="Isolate every previewed file in a fresh sandbox worker"
+                                  IsChecked="{Binding IsolateEveryPreviewedFile}" />
+                        <CheckBox IsChecked="{Binding AllowUnsandboxedPreview}">
+                            <TextBlock Text="Allow unsandboxed local preview fallback when OS sandbox is unavailable"
+                                       TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock TextWrapping="Wrap"
+                                   Opacity="0.7"
+                                   FontSize="11"
+                                   Text="Only enable unsandboxed fallback if you trust the files you preview on a host that restricts OS sandboxing. Files with Mark of the Web / quarantine metadata or high-risk extensions (.pdf, .html, .svg) always use strict single-file worker isolation. Local fallback does not apply to remote SSH servers." />
+
+                        <StackPanel Spacing="8" IsVisible="{Binding HasAnyRemoteSandboxSection}">
+                            <Separator />
+                            <TextBlock Text="Remote server thumbnail sandbox (per server)" FontWeight="SemiBold" />
+                            <StackPanel Spacing="4" IsVisible="{Binding IsRemoteSession}">
+                                <CheckBox IsChecked="{Binding AllowUnsandboxedRemoteThumbnails}">
+                                    <TextBlock Text="Allow unsandboxed thumbnails on this remote server (takes effect on reconnect)"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
+                                <TextBlock Opacity="0.75"
+                                           FontSize="11"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding CurrentRemoteServerKey, StringFormat='Current server: {0}'}" />
+                            </StackPanel>
+                            <StackPanel Spacing="6" IsVisible="{Binding HasUnsandboxedRemoteServers}">
+                                <TextBlock Opacity="0.75"
+                                           FontSize="11"
+                                           Text="Remote servers with unsandboxed thumbnails enabled:" />
+                                <ItemsControl ItemsSource="{Binding UnsandboxedRemoteServers}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:UnsandboxedRemoteServerRowViewModel">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,2">
+                                                <TextBlock Grid.Column="0"
+                                                           VerticalAlignment="Center"
+                                                           FontSize="11"
+                                                           Text="{Binding ServerKey}" />
+                                                <Button Grid.Column="1"
+                                                        Content="Re-enable sandbox"
+                                                        Command="{Binding RevokeCommand}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Thumbnails -->
+                    <StackPanel x:Name="ThumbnailsSectionPanel" Spacing="12" IsVisible="{Binding IsThumbnailsSection}">
+                        <TextBlock Text="Thumbnails" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="Thumbnail cache (client-side)" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+                            <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"
+                                       Text="In-memory L1 LRU capacity (bitmaps)" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="1" Width="130"
+                                           Minimum="8" Maximum="8192" Increment="64" FormatString="0"
+                                           Value="{Binding ThumbnailMemoryCacheEntriesDecimal}" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center"
+                                       Text="Disk L2 WebP cache budget (MB)" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Width="130"
+                                           Minimum="4" Maximum="16384" Increment="64" FormatString="0"
+                                           Value="{Binding ThumbnailDiskBudgetMbDecimal}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center" Opacity="0.75" FontSize="11"
+                                       Text="{Binding ThumbnailCacheUsageText}" />
+                            <Button Grid.Column="1" Content="Clear Thumbnail Cache"
+                                    Command="{Binding ClearThumbnailCacheCommand}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Search & Indexing -->
+                    <StackPanel x:Name="SearchSectionPanel" Spacing="12" IsVisible="{Binding IsSearchSection}">
+                        <TextBlock Text="Search &amp; Indexing" FontSize="16" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Text="Indexed Jump Backend:" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1"
+                                      HorizontalAlignment="Stretch"
+                                      ItemsSource="{Binding BackendModeLabels}"
+                                      SelectedIndex="{Binding IndexedSearchBackendMode, Mode=TwoWay}" />
+                        </Grid>
+
+                        <Border BorderBrush="{DynamicResource SystemControlBaseLowBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="12"
+                                Background="{DynamicResource SystemRegionBrush}">
+                            <StackPanel Spacing="6">
+                                <TextBlock FontWeight="SemiBold"
+                                           Text="{Binding SearchHostOsLabel, StringFormat='Connected Host Capabilities ({0})'}" />
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="10">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Indexed:" Opacity="0.75" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" x:Name="IndexedToolSummaryText" Text="{Binding IndexedToolSummary}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Content:" Opacity="0.75" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding FullTextToolSummary}" TextWrapping="Wrap" />
+                                </Grid>
+                                <TextBlock Text="{Binding IndexedToolDiagnostic}"
+                                           FontSize="11"
+                                           Opacity="0.75"
+                                           TextWrapping="Wrap" />
+                                <TextBlock x:Name="IndexedSetupHintText"
+                                           IsVisible="{Binding !IsIndexedToolReady}"
+                                           Text="{Binding IndexedSetupHint}"
+                                           FontSize="11"
+                                           Opacity="0.8"
+                                           TextWrapping="Wrap" />
+                                <Button x:Name="ReprobeHostButton"
+                                        Content="Re-probe Host"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding ReprobeSearchCapabilitiesCommand}"
+                                        IsEnabled="{Binding !IsProbingSearchCapabilities}"
+                                        Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Spacing="4" IsVisible="{Binding IsLinuxSearchHost}">
+                            <TextBlock Text="Custom plocate path (optional)" FontWeight="SemiBold" FontSize="12" />
+                            <TextBox x:Name="CustomPlocatePathBox"
+                                     Text="{Binding CustomPlocatePath}"
+                                     PlaceholderText="Leave blank to search PATH for plocate" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4" IsVisible="{Binding IsWindowsSearchHost}">
+                            <TextBlock Text="Custom Everything 1.5 instance (optional)" FontWeight="SemiBold" FontSize="12" />
+                            <TextBox x:Name="CustomEverythingInstanceBox"
+                                     Text="{Binding CustomEverythingInstance}"
+                                     PlaceholderText="Leave blank to auto-probe unnamed pipe then 1.5a" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Jump-to-Anywhere ignored dirs (semicolon-separated)" FontWeight="SemiBold" FontSize="12" />
+                            <TextBox x:Name="JumpHardIgnoreDirsBox"
+                                     Text="{Binding JumpHardIgnoreDirs}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Default search exclude globs (semicolon-separated)" FontWeight="SemiBold" FontSize="12" />
+                            <TextBox x:Name="SearchDefaultExcludeGlobsBox"
+                                     Text="{Binding SearchDefaultExcludeGlobs}"
+                                     PlaceholderText="e.g. *.tmp;*.log" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center"
+                                       Text="Max file size for full-text content search (MB)" />
+                            <NumericUpDown Grid.Column="1" Width="120"
+                                           Minimum="1" Maximum="100" Increment="1" FormatString="0"
+                                           Value="{Binding SearchMaxFileSizeMbDecimal}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Connections -->
+                    <StackPanel x:Name="ConnectionsSectionPanel" Spacing="12" IsVisible="{Binding IsConnectionsSection}">
+                        <TextBlock Text="Connections" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="SSH &amp; connection" FontWeight="SemiBold" />
+                        <CheckBox Content="Slow / high-latency link mode (increases SSH, startup, heartbeat, and idle timeouts)"
+                                  IsChecked="{Binding SlowLinkMode}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center" Opacity="0.75" FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Text="Inspect or forget SSH server host keys remembered by CrabCommander." />
+                            <Button Grid.Column="1" Content="Manage Trusted SSH Hosts..."
+                                    Command="{Binding ManageTrustedHostsCommand}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Updates -->
+                    <StackPanel x:Name="UpdatesSectionPanel" Spacing="12" IsVisible="{Binding IsUpdatesSection}">
+                        <TextBlock Text="Updates" FontSize="16" FontWeight="SemiBold" />
+                        <CheckBox Content="Automatically check for updates (at most once every 24 hours)"
+                                  IsChecked="{Binding AutoCheckUpdates}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

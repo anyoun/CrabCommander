@@ -1,0 +1,111 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CrabCommander.UI.Views.OperationFailureDialogView"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Width="540"
+        MinWidth="400"
+        MaxHeight="480"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        x:DataType="viewModels:OperationFailureDialogViewModel">
+
+    <Grid Margin="16" RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+            <Border Grid.Column="0"
+                    Width="26"
+                    Height="26"
+                    CornerRadius="13"
+                    Background="#D97706"
+                    VerticalAlignment="Top"
+                    Margin="0,1,12,0">
+                <TextBlock Text="!"
+                           Foreground="White"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{Binding Headline}"
+                           FontWeight="SemiBold"
+                           FontSize="14"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Summary}"
+                           IsVisible="{Binding HasSummary}"
+                           Opacity="0.8"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1"
+                      MaxHeight="240"
+                      Margin="0,12,0,0"
+                      VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Failures}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:OperationFailureItem">
+                        <Border BorderBrush="#26808080"
+                                BorderThickness="0,0,0,1"
+                                Padding="0,6">
+                            <StackPanel Spacing="2">
+                                <SelectableTextBlock Text="{Binding Path}"
+                                                     FontWeight="SemiBold"
+                                                     TextWrapping="Wrap" />
+                                <SelectableTextBlock Text="{Binding ErrorMessage}"
+                                                     Opacity="0.85"
+                                                     TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,16,0,0">
+            <Button Grid.Column="0"
+                    Content="Copy"
+                    Click="OnCopy"
+                    Padding="14,8" />
+            <Button Grid.Column="2"
+                    Content="Retry"
+                    Command="{Binding RetryCommand}"
+                    IsVisible="{Binding CanRetry}"
+                    MinWidth="90"
+                    Margin="0,0,8,0"
+                    Padding="14,8"
+                    HorizontalContentAlignment="Center" />
+            <Button Grid.Column="3"
+                    x:Name="OkButton"
+                    Content="OK"
+                    Command="{Binding OkCommand}"
+                    IsDefault="True"
+                    IsCancel="True"
+                    Classes="accent"
+                    FontWeight="SemiBold"
+                    MinWidth="90"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center" />
+        </Grid>
+    </Grid>
+</Window>

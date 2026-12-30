@@ -1,0 +1,137 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CrabCommander.UI.Views.ErrorPanelView"
+             xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+             x:DataType="viewModels:ErrorDialogViewModel">
+
+    <Grid Margin="15" RowDefinitions="Auto,*,Auto">
+        <!-- The constant line and the one that names what failed. A Grid, not a horizontal
+             StackPanel: a StackPanel hands its children unbounded width, so the summary could not
+             wrap and ran off the right-hand edge. The star row below is what keeps the details from
+             ever pushing the buttons out of the window. -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="14" Background="#C62828"
+                    VerticalAlignment="Top" Margin="0,0,10,0">
+                <TextBlock Text="!"
+                           Foreground="White"
+                           FontSize="18"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{x:Static viewModels:ErrorDialogViewModel.HeadlineLabel}"
+                           TextWrapping="Wrap"
+                           Opacity="0.7"/>
+                <SelectableTextBlock Text="{Binding Summary}"
+                                     TextWrapping="Wrap"
+                                     FontWeight="SemiBold"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- The full text, folded away: on screen it is noise, on a bug report it is the evidence.
+             It fills whatever the window has left and scrolls inside itself, so opening it never
+             takes the buttons off the bottom. -->
+        <Expander Grid.Row="1"
+                  Header="Details"
+                  Margin="0,12,0,0"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch"
+                  IsExpanded="False">
+            <TextBox x:Name="Detail"
+                     Text="{Binding CopyAllText}"
+                     IsReadOnly="True"
+                     AcceptsReturn="True"
+                     TextWrapping="NoWrap"
+                     FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                     MinHeight="80"
+                     HorizontalAlignment="Stretch"
+                     VerticalAlignment="Stretch"/>
+        </Expander>
+
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,15,0,0">
+            <!-- Everything the panel shows, one block, ready to paste into a bug report. -->
+            <Button Grid.Column="0"
+                    Content="Copy all"
+                    Click="OnCopyAll"
+                    Padding="10,6"
+                    HorizontalContentAlignment="Center"/>
+
+            <Button Grid.Column="2"
+                    Content="{x:Static viewModels:ErrorDialogViewModel.AllowUnsandboxedLabel}"
+                    Command="{Binding AllowUnsandboxedCommand}"
+                    IsVisible="{Binding CanAllowUnsandboxed}"
+                    Margin="5,0,5,0"
+                    Padding="10,8"
+                    HorizontalContentAlignment="Center"/>
+
+            <Button Grid.Column="3"
+                    Content="{x:Static viewModels:ErrorDialogViewModel.ManageTrustedHostsLabel}"
+                    Command="{Binding ManageTrustedHostsCommand}"
+                    IsVisible="{Binding CanManageTrustedHosts}"
+                    Margin="5,0,5,0"
+                    Padding="10,8"
+                    HorizontalContentAlignment="Center"/>
+
+            <Button Grid.Column="4"
+                    Content="Quit"
+                    Command="{Binding QuitCommand}"
+                    IsVisible="{Binding CanQuit}"
+                    IsCancel="True"
+                    MinWidth="90"
+                    Margin="5,0,5,0"
+                    Padding="14,8"
+                    HorizontalContentAlignment="Center"/>
+
+            <Button Grid.Column="5"
+                    Content="Restart server"
+                    Command="{Binding RestartCommand}"
+                    IsVisible="{Binding CanRestart}"
+                    MinWidth="90"
+                    Margin="5,0,5,0"
+                    Padding="14,8"
+                    HorizontalContentAlignment="Center"/>
+
+            <Button Grid.Column="6"
+                    Content="Retry"
+                    Command="{Binding RetryCommand}"
+                    IsVisible="{Binding CanRetry}"
+                    MinWidth="90"
+                    Margin="5,0,5,0"
+                    Padding="14,8"
+                    HorizontalContentAlignment="Center"/>
+
+            <Button Grid.Column="7"
+                    Content="OK"
+                    Command="{Binding OkCommand}"
+                    IsVisible="{Binding ShowOk}"
+                    IsDefault="True"
+                    IsCancel="{Binding !CanQuit}"
+                    Classes="accent"
+                    FontWeight="SemiBold"
+                    MinWidth="90"
+                    Margin="5,0,0,0"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center"/>
+        </Grid>
+    </Grid>
+</UserControl>

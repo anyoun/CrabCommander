@@ -1,0 +1,215 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:CrabCommander.UI.ViewModels"
+             xmlns:views="clr-namespace:CrabCommander.UI.Views"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="CrabCommander.UI.Views.JumpToAnywhereOverlayView"
+             x:DataType="vm:JumpToAnywhereViewModel"
+             IsVisible="{Binding IsOpen}">
+    <UserControl.Styles>
+        <Style Selector="TextBox#JumpQueryBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogForegroundBrush}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource DialogAccentBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,4" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox#JumpQueryBox /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBox#JumpQueryBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBox#JumpQueryBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.modePill">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogMutedForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style Selector="Button.modePill.active">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogForegroundBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ListBox#JumpResultsList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="ListBox#JumpResultsList ListBoxItem">
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Foreground" Value="{DynamicResource DialogForegroundBrush}" />
+        </Style>
+        <Style Selector="ListBox#JumpResultsList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+        </Style>
+        <Style Selector="ListBox#JumpResultsList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DialogSelectionBackgroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid x:Name="OutsideArea" Background="#66000000" PointerPressed="OnOutsidePointerPressed">
+        <Border x:Name="OverlayPanel"
+                Width="{Binding OverlayWidth}"
+                Height="{Binding OverlayHeight}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0,48,0,0"
+                Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+                BorderBrush="{DynamicResource DialogBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                BoxShadow="0 12 32 0 #55000000"
+                ClipToBounds="True">
+            <Grid>
+                <DockPanel>
+                    <!-- Top query bar & mode switcher -->
+                    <Border DockPanel.Dock="Top"
+                            Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                            BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="12,6">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <TextBlock Grid.Column="0"
+                                       FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                                       FontSize="12.5"
+                                       Foreground="{DynamicResource DialogAccentBrush}"
+                                       Text="&#xf002;"
+                                       VerticalAlignment="Center" />
+                            <TextBox x:Name="JumpQueryBox"
+                                     Grid.Column="1"
+                                     PlaceholderText="Jump to a file or folder..."
+                                     Text="{Binding Query, Mode=TwoWay}" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                <Button x:Name="AllModeButton" Classes="modePill" Classes.active="{Binding IsAllMode}" Content="All" Click="OnAllModeClick" />
+                                <Button x:Name="FoldersModeButton" Classes="modePill" Classes.active="{Binding IsFoldersMode}" Content="Folders" Click="OnFoldersModeClick" />
+                                <Button x:Name="ThisFolderModeButton" Classes="modePill" Classes.active="{Binding IsThisFolderMode}" Content="This Folder" Click="OnThisFolderModeClick" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Status strip -->
+                    <Border DockPanel.Dock="Top"
+                            Background="{DynamicResource DialogSurfaceBackgroundBrush}"
+                            BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="12,3">
+                        <TextBlock x:Name="JumpStatusText"
+                                   Text="{Binding StatusText}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                    </Border>
+
+                    <!-- Bottom key hint footer -->
+                    <Border DockPanel.Dock="Bottom"
+                            Background="{DynamicResource DialogHeaderBackgroundBrush}"
+                            BorderBrush="{DynamicResource DialogSubtleBorderBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="12,5">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       IsVisible="{Binding HasToast}"
+                                       Text="{Binding ToastText}"
+                                       FontSize="10.5"
+                                       Foreground="{DynamicResource DialogAccentBrush}"
+                                       Margin="12,0,0,0" />
+                            <TextBlock x:Name="ShortcutHintsFooterText"
+                                       Text="{Binding ShortcutHintsText}"
+                                       FontSize="10.5"
+                                       Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Results list -->
+                    <ListBox x:Name="JumpResultsList"
+                             ItemsSource="{Binding Items}"
+                             SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                             DoubleTapped="OnResultsDoubleTapped">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:JumpHitViewModel">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                    <TextBlock Grid.Column="0"
+                                               FontFamily="avares://UI/Assets/Fonts/fa-solid-900.ttf#Font Awesome 6 Free Solid"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource DialogAccentBrush}"
+                                               Text="{Binding Icon}"
+                                               VerticalAlignment="Center" />
+                                    <views:JumpHighlightTextBlock Grid.Column="1"
+                                                                  SourceText="{Binding Name}"
+                                                                  MatchedIndices="{Binding MatchedIndices}"
+                                                                  FontSize="12.5"
+                                                                  VerticalAlignment="Center"
+                                                                  TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding ParentDisplayPath}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource DialogMutedForegroundBrush}"
+                                               MaxWidth="280"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="3"
+                                            Background="{DynamicResource DialogKeycapBackgroundBrush}"
+                                            BorderBrush="{DynamicResource DialogKeycapBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="5,1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding BadgeText}"
+                                                   FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource DialogMutedForegroundBrush}" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+
+                <!-- Symmetric resize grips preserving horizontal centering -->
+                <Border x:Name="LeftResizeGrip" Width="6" HorizontalAlignment="Left" Background="Transparent" Cursor="SizeWestEast" />
+                <Border x:Name="RightResizeGrip" Width="6" HorizontalAlignment="Right" Background="Transparent" Cursor="SizeWestEast" />
+                <Border x:Name="BottomResizeGrip" Height="6" VerticalAlignment="Bottom" Background="Transparent" Cursor="SizeNorthSouth" />
+                <Border x:Name="BottomLeftResizeGrip" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" />
+                <Border x:Name="BottomRightResizeGrip" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

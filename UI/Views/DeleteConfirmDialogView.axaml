@@ -1,0 +1,112 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CrabCommander.UI.Views.DeleteConfirmDialogView"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="{Binding Title}"
+        Width="480"
+        MinHeight="190"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        x:DataType="viewModels:DeleteConfirmDialogViewModel">
+    <Window.Styles>
+        <Style Selector="Button.destructive">
+            <Setter Property="Background" Value="#C62828" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#B71C1C" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.destructive:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#B71C1C" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.destructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#9A1B1B" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Grid.Row="0"
+                   Text="{Binding Headline}"
+                   FontSize="15"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,8" />
+
+        <ItemsControl Grid.Row="1"
+                      ItemsSource="{Binding ItemLines}"
+                      Margin="0,0,0,10">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}"
+                               Opacity="0.88"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,1" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Grid.Row="2"
+                   x:Name="SummaryTextBlock"
+                   Text="{Binding SummaryText}"
+                   TextWrapping="Wrap"
+                   Opacity="0.8"
+                   FontSize="12"
+                   Margin="0,0,0,8" />
+
+        <TextBlock Grid.Row="3"
+                   x:Name="WarningTextBlock"
+                   Text="{Binding WarningText}"
+                   IsVisible="{Binding HasWarning}"
+                   Foreground="#C62828"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap"
+                   FontSize="12"
+                   Margin="0,0,0,10" />
+
+        <StackPanel Grid.Row="4"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8"
+                    Margin="0,8,0,0">
+            <Button x:Name="CancelButton"
+                    Content="Cancel"
+                    IsCancel="True"
+                    Command="{Binding CancelCommand}"
+                    MinWidth="90"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center" />
+            <Button x:Name="ConfirmButton"
+                    Content="{Binding ConfirmLabel}"
+                    IsDefault="True"
+                    Classes.accent="{Binding UseTrash}"
+                    Classes.destructive="{Binding IsPermanent}"
+                    FontWeight="SemiBold"
+                    Command="{Binding OkCommand}"
+                    MinWidth="120"
+                    Padding="16,8"
+                    HorizontalContentAlignment="Center" />
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,87 @@
+﻿<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>CrabCommander</AssemblyName>
+    <!--If you are willing to use Windows/MacOS native APIs you will need to create 3 projects.
+    One for Windows with net7.0-windows TFM, one for MacOS with net7.0-macos and one with net7.0 TFM for Linux.-->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PackageIcon>CrabCommanderIcon.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="true" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(CrabCommanderReleaseApiUrl)' != ''">
+    <AssemblyMetadata Include="CrabCommanderReleaseApiUrl" Value="$(CrabCommanderReleaseApiUrl)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Decoder.Worker\Decoder.Worker.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\Server.Grpc\Server.Grpc.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\UI\UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="filesystem.yaml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- The shipped file-list themes, copied to a themes/ subdirectory next to this executable. -->
+  <ItemGroup>
+    <None Include="..\themes\*.yaml" Link="themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ApplicationIcon>..\UI\Assets\Icons\CrabCommanderIcon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- In local dev builds (not dotnet publish), co-locate Server.Grpc and Decoder.Worker
+       alongside CrabCommander without leaking Microsoft.AspNetCore.App into CrabCommander.runtimeconfig.json. -->
+  <Target Name="_CopyCoLocatedBinaries" AfterTargets="Build" Condition="'$(_IsPublishing)' != 'true'">
+    <PropertyGroup>
+      <_ServerOutDir>..\Server.Grpc\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\</_ServerOutDir>
+      <_WorkerOutDir>..\Decoder.Worker\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\</_WorkerOutDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CoLocatedServerFiles Include="$(_ServerOutDir)**\*" Condition="Exists('$(_ServerOutDir)')" />
+      <_CoLocatedWorkerFiles Include="$(_WorkerOutDir)**\*" Condition="Exists('$(_WorkerOutDir)')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CoLocatedServerFiles)"
+          DestinationFiles="@(_CoLocatedServerFiles->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          UseHardlinksIfPossible="true" />
+    <Copy SourceFiles="@(_CoLocatedWorkerFiles)"
+          DestinationFiles="@(_CoLocatedWorkerFiles->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          UseHardlinksIfPossible="true" />
+  </Target>
+</Project>

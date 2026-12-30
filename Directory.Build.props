@@ -1,0 +1,72 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+    <VersionPrefix Condition="'$(VersionPrefix)' == ''">0.1.0</VersionPrefix>
+  </PropertyGroup>
+
+  <!--
+    The SDK writes the native app host (the CreateAppHost task) through a named
+    shared-memory mapping: memfd_create(2), falling back to shm_open(2) on
+    /dev/shm. Sandboxes and CI containers that block those syscalls abort the
+    build with:
+
+      MSB4018: The "CreateAppHost" task failed unexpectedly.
+      System.UnauthorizedAccessException: Access to the path is denied.
+      System.IO.IOException: Permission denied
+        at System.IO.MemoryMappedFiles.MemoryMappedFile.CreateSharedBackingObjectUsingMemoryShmOpen(...)
+
+    There the native launcher is not needed anyway: executables are started with
+    the `dotnet <Assembly>.dll` muxer, which is also what `dotnet run` uses.
+    Opt out explicitly with CRABCOMMANDER_NO_APPHOST=1, or -p:UseAppHost=false
+    for a single build.
+  -->
+  <PropertyGroup>
+    <UseAppHost Condition="'$(UseAppHost)' == '' and '$(CRABCOMMANDER_NO_APPHOST)' == '1'">false</UseAppHost>
+  </PropertyGroup>
+
+  <!--
+    Lock NuGet package graphs and SHA-512 content hashes in per-project packages.lock.json
+    files for portable Debug builds and CI (locked mode). For Release or RID-specific
+    restores (e.g. tools/ReleaseBuilder), disable lockfile evaluation and point
+    NuGetLockFilePath away from the checked-in packages.lock.json so NuGet neither
+    rewrites UI/packages.lock.json nor raises NU1005.
+  -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile Condition="'$(RestorePackagesWithLockFile)' == '' and '$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == '' and '$(Configuration)' != 'Release'">true</RestorePackagesWithLockFile>
+    <RestorePackagesWithLockFile Condition="'$(RestorePackagesWithLockFile)' == '' and ('$(RuntimeIdentifier)' != '' or '$(RuntimeIdentifiers)' != '' or '$(Configuration)' == 'Release')">false</RestorePackagesWithLockFile>
+    <NuGetLockFilePath Condition="'$(NuGetLockFilePath)' == '' and '$(RestorePackagesWithLockFile)' == 'false'">$(MSBuildProjectDirectory)/obj/packages.nolock.json</NuGetLockFilePath>
+  </PropertyGroup>
+
+  <!--
+    Use filesystem hardlinks instead of copying immutable dependency/content
+    binaries between project output directories (Decoder.Worker -> Tests / UI.Desktop)
+    and from the NuGet package cache when on the same writable volume. Hardlinks
+    work inside Linux bubblewrap (bwrap) sandboxes (unlike symlinks to ~/.nuget).
+    Disabled inside Visual Studio to avoid file-locking issues.
+  -->
+  <PropertyGroup Condition="'$(BuildingInsideVisualStudio)' != 'true'">
+    <CreateHardLinksForCopyLocalIfPossible Condition="'$(CreateHardLinksForCopyLocalIfPossible)' == ''">true</CreateHardLinksForCopyLocalIfPossible>
+    <CreateHardLinksForCopyFilesToOutputDirectoryIfPossible Condition="'$(CreateHardLinksForCopyFilesToOutputDirectoryIfPossible)' == ''">true</CreateHardLinksForCopyFilesToOutputDirectoryIfPossible>
+    <CreateHardLinksForCopyAdditionalFilesIfPossible Condition="'$(CreateHardLinksForCopyAdditionalFilesIfPossible)' == ''">true</CreateHardLinksForCopyAdditionalFilesIfPossible>
+  </PropertyGroup>
+</Project>

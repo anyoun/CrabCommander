@@ -1,0 +1,55 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Project>
+  <!--
+    In portable (no-RID) local Debug builds, MSBuild copies native runtime assets
+    for ~28 platform RIDs (win-*, osx-*, linux-arm64, linux-musl-*, wasm, etc.) into
+    every executable/test output directory (~900 MB each). Prune non-host runtimes
+    from ReferenceCopyLocalPaths before Copy so Debug builds stay small and fast,
+    while preserving Release/publish/explicit-RID builds and opt-out via
+    -p:CrabCommanderIncludeAllRids=true or CRABCOMMANDER_INCLUDE_ALL_RIDS=1.
+  -->
+  <Target Name="_CrabCommanderPruneNonHostRuntimes"
+          BeforeTargets="_CopyFilesMarkedCopyLocal"
+          Condition="'$(Configuration)' == 'Debug' and '$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == '' and '$(_IsPublishing)' != 'true' and '$(CrabCommanderIncludeAllRids)' != 'true' and '$(CRABCOMMANDER_INCLUDE_ALL_RIDS)' != '1'">
+    <PropertyGroup>
+      <_CrabHostArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</_CrabHostArch>
+      <_CrabHostOs Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux</_CrabHostOs>
+      <_CrabHostOs Condition="$([MSBuild]::IsOSPlatform('OSX'))">osx</_CrabHostOs>
+      <_CrabHostOs Condition="$([MSBuild]::IsOSPlatform('Windows'))">win</_CrabHostOs>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_CrabHostOs)' != ''">
+      <_CrabNonHostRuntimeCopyLocal Include="@(ReferenceCopyLocalPaths)"
+                                    Condition="$([System.String]::Copy('%(ReferenceCopyLocalPaths.DestinationSubDirectory)').Replace('\', '/').StartsWith('runtimes/', System.StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_CrabNonHostRuntimeCopyLocal)' != ''">
+      <_CrabNonHostRuntimeCopyLocal Remove="@(_CrabNonHostRuntimeCopyLocal)"
+                                    Condition="$([System.String]::Copy('%(_CrabNonHostRuntimeCopyLocal.DestinationSubDirectory)').Replace('\', '/').StartsWith('runtimes/$(_CrabHostOs)/', System.StringComparison.OrdinalIgnoreCase))" />
+      <_CrabNonHostRuntimeCopyLocal Remove="@(_CrabNonHostRuntimeCopyLocal)"
+                                    Condition="$([System.String]::Copy('%(_CrabNonHostRuntimeCopyLocal.DestinationSubDirectory)').Replace('\', '/').StartsWith('runtimes/$(_CrabHostOs)-$(_CrabHostArch)/', System.StringComparison.OrdinalIgnoreCase))" />
+      <_CrabNonHostRuntimeCopyLocal Remove="@(_CrabNonHostRuntimeCopyLocal)"
+                                    Condition="'$(_CrabHostOs)' != 'win' and $([System.String]::Copy('%(_CrabNonHostRuntimeCopyLocal.DestinationSubDirectory)').Replace('\', '/').StartsWith('runtimes/unix/', System.StringComparison.OrdinalIgnoreCase))" />
+      <_CrabNonHostRuntimeCopyLocal Remove="@(_CrabNonHostRuntimeCopyLocal)"
+                                    Condition="'$(NETCoreSdkRuntimeIdentifier)' != '' and $([System.String]::Copy('%(_CrabNonHostRuntimeCopyLocal.DestinationSubDirectory)').Replace('\', '/').StartsWith('runtimes/$(NETCoreSdkRuntimeIdentifier)/', System.StringComparison.OrdinalIgnoreCase))" />
+      <ReferenceCopyLocalPaths Remove="@(_CrabNonHostRuntimeCopyLocal)" />
+      <_CrabNonHostRuntimeCopyLocal Remove="@(_CrabNonHostRuntimeCopyLocal)" />
+    </ItemGroup>
+  </Target>
+</Project>

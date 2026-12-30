@@ -1,0 +1,90 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CrabCommander.UI.ViewModels"
+        x:Class="CrabCommander.UI.Views.TrustedHostKeyView"
+        x:DataType="vm:TrustedHostKeyViewModel"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="Verify SSH Host Key"
+        Width="560"
+        SizeToContent="Height"
+        MinWidth="460"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+    <StackPanel Margin="18" Spacing="12">
+        <TextBlock Text="Trust this SSH server?"
+                   FontSize="16"
+                   FontWeight="SemiBold" />
+        <TextBlock TextWrapping="Wrap"
+                   Text="The authenticity of this SSH server cannot be established because its host key is not in CrabCommander's trusted hosts or your known_hosts file." />
+
+        <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                BorderBrush="{DynamicResource SystemControlTransientBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="12">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                <TextBlock Grid.Row="0" Grid.Column="0" FontWeight="SemiBold" Text="Host:" />
+                <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding EndpointDisplay}" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" FontWeight="SemiBold" Text="Resolved IP:" />
+                <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ResolvedIp}" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" FontWeight="SemiBold" Text="Key type:" />
+                <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding KeyType}" />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" FontWeight="SemiBold" Text="SHA-256 fingerprint:" />
+                <SelectableTextBlock Grid.Row="3" Grid.Column="1"
+                                     FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                                     TextWrapping="Wrap"
+                                     Text="{Binding FingerprintSha256}" />
+            </Grid>
+        </Border>
+
+        <Expander Header="Show full public key" HorizontalAlignment="Stretch" IsExpanded="False">
+            <StackPanel Spacing="6" Margin="0,6,0,0">
+                <TextBox IsReadOnly="True"
+                         AcceptsReturn="False"
+                         TextWrapping="Wrap"
+                         FontFamily="Consolas,Menlo,DejaVu Sans Mono,monospace"
+                         MaxHeight="120"
+                         Text="{Binding FullKeyBase64}" />
+                <Button Content="Copy full key"
+                        HorizontalAlignment="Left"
+                        Click="OnCopyFullKey" />
+            </StackPanel>
+        </Expander>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
+            <Button x:Name="RejectButton"
+                    Content="Reject"
+                    IsCancel="True"
+                    MinWidth="90"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding RejectCommand}" />
+            <Button x:Name="TrustButton"
+                    Content="Trust &amp; remember"
+                    MinWidth="140"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding TrustCommand}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

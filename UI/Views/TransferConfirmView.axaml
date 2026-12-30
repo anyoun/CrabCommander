@@ -1,0 +1,179 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CrabCommander.UI.Views.TransferConfirmView"
+        xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+        xmlns:themes="clr-namespace:CrabCommander.UI.Themes"
+        Icon="/Assets/Icons/CrabCommanderIcon.ico"
+        Title="CrabCommander"
+        Width="550" MinHeight="375"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        x:DataType="viewModels:TransferConfirmViewModel">
+    
+    <Grid Margin="15" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+        <!-- Row 0: Source Description -->
+        <TextBlock Grid.Row="0" 
+                   Text="{Binding SourceDescription}" 
+                   Margin="0,0,0,10" 
+                   FontSize="14"/>
+
+        <!-- Row 1: Target Path Selection -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
+            <ComboBox Grid.Column="0" 
+                      Text="{Binding TargetPath}" 
+                      IsEditable="True"
+                      HorizontalAlignment="Stretch"
+                      Height="32">
+                <!-- Add history items here if available -->
+            </ComboBox>
+            <Button Grid.Column="1" 
+                    Content="+ F7" 
+                    Command="{Binding AddF7Command}"
+                    Margin="10,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"/>
+        </Grid>
+
+        <!-- Row 2: Filter Label -->
+        <TextBlock Grid.Row="2" 
+                   Text="Only files of this type:" 
+                   Margin="0,0,0,5"/>
+
+        <!-- Row 3: Filter Selection -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,0,0,15">
+            <ComboBox Grid.Column="0" 
+                      Text="{Binding Filter}" 
+                      IsEditable="True"
+                      HorizontalAlignment="Stretch"
+                      Height="32">
+                <ComboBoxItem Content="*.*"/>
+            </ComboBox>
+            <Button Grid.Column="1" 
+                    Content="+ F8" 
+                    Command="{Binding AddF8Command}"
+                    Margin="10,0,0,0"
+                    Padding="10,4"
+                    VerticalAlignment="Center"/>
+        </Grid>
+
+        <!-- Row 4: Options Checkboxes -->
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <CheckBox Grid.Column="0" 
+                      Content="Copy permissions (may need administrator rights)" 
+                      IsChecked="{Binding CopyPermissions}"/>
+            <CheckBox Grid.Column="1" 
+                      Content="Verify" 
+                      IsChecked="{Binding Verify}"
+                      Margin="20,0,0,0"/>
+        </Grid>
+
+        <!-- Row 5: Symlink handling (unchecked preserves symlinks/junctions by default) -->
+        <CheckBox Grid.Row="5"
+                  Content="{Binding FollowSymlinksLabel}"
+                  IsChecked="{Binding FollowSymlinks}"
+                  ToolTip.Tip="When unchecked (default), symbolic links and junctions are preserved as links without traversing into targets."
+                  Margin="0,0,0,10"/>
+
+        <!-- Row 6: Preserve relative folder structure when transferring from search results -->
+        <CheckBox Grid.Row="6"
+                  x:Name="PreserveRelativeStructureCheckBox"
+                  Content="{Binding PreserveRelativeStructureLabel}"
+                  IsVisible="{Binding CanPreserveRelativeStructure}"
+                  IsChecked="{Binding PreserveRelativeStructure}"
+                  ToolTip.Tip="{Binding PreserveRelativeStructureToolTip}"
+                  Margin="0,0,0,10"/>
+
+        <!-- Row 7: Amber warning banner when selected search items share duplicate basenames -->
+        <Border Grid.Row="7"
+                x:Name="DuplicateBasenameWarningBanner"
+                IsVisible="{Binding ShowDuplicateBasenameWarning}"
+                Background="#24F59E0B"
+                BorderBrush="#D97706"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="10,8"
+                Margin="0,0,0,12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Grid.Column="0"
+                           FontFamily="{StaticResource FontAwesomeSolidFont}"
+                           Text="{x:Static themes:UiIcons.TriangleExclamation}"
+                           Foreground="#D97706"
+                           FontSize="14"
+                           VerticalAlignment="Top"
+                           Margin="0,1,0,0"/>
+                <TextBlock Grid.Column="1"
+                           Text="{Binding DuplicateBasenameWarning}"
+                           TextWrapping="Wrap"
+                           FontSize="12"/>
+            </Grid>
+        </Border>
+
+        <!-- Row 8: What to do when the destination already has an item of that name.
+             The answer covers the whole batch, so the transfer never has to stop and ask. -->
+        <Grid Grid.Row="8" ColumnDefinitions="Auto,*" Margin="0,0,0,5">
+            <TextBlock Grid.Column="0"
+                       Text="If an item exists:"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0"/>
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding CollisionChoices}"
+                      SelectedItem="{Binding SelectedCollision}"
+                      HorizontalAlignment="Stretch"
+                      Height="32"/>
+        </Grid>
+
+        <!-- Row 9: Action Buttons -->
+        <Grid Grid.Row="9" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                <Button Content="F2 Queue"
+                        Command="{Binding QueueCommand}"
+                        Padding="12,8"
+                        HorizontalContentAlignment="Center"/>
+                <Button Content="Tree"
+                        Command="{Binding TreeCommand}"
+                        Padding="12,8"
+                        HorizontalContentAlignment="Center"/>
+                <Button Content="Options >>"
+                        Command="{Binding OptionsCommand}"
+                        Padding="12,8"
+                        HorizontalContentAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                <Button Content="Cancel"
+                        IsCancel="True"
+                        Command="{Binding CancelCommand}"
+                        MinWidth="90"
+                        Padding="16,8"
+                        HorizontalContentAlignment="Center"/>
+                <Button Content="OK"
+                        IsDefault="True"
+                        Classes="accent"
+                        FontWeight="SemiBold"
+                        Command="{Binding OkCommand}"
+                        MinWidth="90"
+                        Padding="16,8"
+                        HorizontalContentAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

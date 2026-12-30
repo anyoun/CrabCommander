@@ -1,0 +1,190 @@
+<!--
+  Copyright (C) 2023-2026 Will Thomas
+
+  This file is part of Crab Commander.
+
+  Crab Commander is free software: you can redistribute it and/or modify
+  it under the terms of the GNU Affero General Public License as
+  published by the Free Software Foundation, either version 3 of the
+  License, or (at your option) any later version.
+
+  Crab Commander is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU Affero General Public License for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with Crab Commander.  If not, see <https://www.gnu.org/licenses/>.
+-->
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:themes="clr-namespace:CrabCommander.UI.Themes"
+             xmlns:viewModels="clr-namespace:CrabCommander.UI.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="CrabCommander.UI.Views.BookmarksOverlayView"
+             x:DataType="viewModels:BookmarksViewModel"
+             IsVisible="{Binding IsOpen}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="SavedSearchIconBrush" Color="#0E7490" />
+                    <SolidColorBrush x:Key="SavedSearchIconSelectedBrush" Color="#084C61" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SavedSearchIconBrush" Color="#38BDF8" />
+                    <SolidColorBrush x:Key="SavedSearchIconSelectedBrush" Color="#E0F2FE" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem:selected TextBlock.savedSearchIcon">
+            <Setter Property="Foreground" Value="{DynamicResource SavedSearchIconSelectedBrush}" />
+        </Style>
+        <Style Selector="Button.bookmarkAction">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="3" />
+        </Style>
+        <Style Selector="Button.bookmarkAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E808080" />
+        </Style>
+        <Style Selector="Button.bookmarkAction:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.bookmarkAction:disabled">
+            <Setter Property="Opacity" Value="0.30" />
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="OutsideArea" Background="#66000000" PointerPressed="OnOutsidePointerPressed">
+        <Border x:Name="BookmarksPanel"
+                Width="580" MaxHeight="400"
+                HorizontalAlignment="Center" VerticalAlignment="Top"
+                Margin="0,48,0,0"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                BorderThickness="1" CornerRadius="6">
+            <DockPanel>
+                <!-- Header: title and toggle current directory button -->
+                <Border DockPanel.Dock="Top"
+                        BorderBrush="#22808080" BorderThickness="0,0,0,1"
+                        Padding="12,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Bookmarks" FontWeight="SemiBold" FontSize="14" />
+                            <TextBlock Text="{Binding CurrentPanePath}"
+                                       IsVisible="{Binding HasCurrentPanePath}"
+                                       FontSize="11" Opacity="0.65"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button x:Name="AddOrRemoveBookmarkButton"
+                                Grid.Column="1"
+                                Content="{Binding AddOrRemoveCurrentLabel}"
+                                Command="{Binding AddOrRemoveCurrentCommand}"
+                                IsEnabled="{Binding HasCurrentPanePath}"
+                                Padding="10,4"
+                                Focusable="False" />
+                    </Grid>
+                </Border>
+
+                <!-- Filter input -->
+                <TextBox x:Name="FilterBox"
+                         DockPanel.Dock="Top"
+                         Margin="10,8"
+                         PlaceholderText="Filter bookmarks... (Enter: open, Shift+Enter: new tab)"
+                         Text="{Binding Query, Mode=TwoWay}"
+                         KeyDown="OnFilterKeyDown" />
+
+                <!-- Inline rename bar shown when renaming an entry -->
+                <Border DockPanel.Dock="Top"
+                        IsVisible="{Binding IsRenaming}"
+                        Margin="10,0,10,8"
+                        Padding="8"
+                        CornerRadius="4"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource SystemControlHighlightAccentBrush}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <TextBlock Grid.Column="0" Text="Rename:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12" />
+                        <TextBox x:Name="RenameBox"
+                                 Grid.Column="1"
+                                 Text="{Binding RenameText, Mode=TwoWay}"
+                                 KeyDown="OnRenameKeyDown" />
+                        <Button Grid.Column="2" Content="Save" Command="{Binding CommitRenameCommand}"
+                                Margin="6,0,0,0" Padding="8,4" Focusable="False" />
+                        <Button Grid.Column="3" Content="Cancel" Command="{Binding CancelRenameCommand}"
+                                Margin="4,0,0,0" Padding="8,4" Focusable="False" />
+                    </Grid>
+                </Border>
+
+                <!-- Footer hint -->
+                <Border DockPanel.Dock="Bottom"
+                        BorderBrush="#1A808080" BorderThickness="0,1,0,0"
+                        Padding="10,5">
+                    <TextBlock Text="Enter open  •  Shift+Enter new tab  •  Esc close"
+                               FontSize="11" Opacity="0.6" />
+                </Border>
+
+                <!-- List or empty message -->
+                <Grid MinHeight="120">
+                    <ListBox x:Name="BookmarksList"
+                             ItemsSource="{Binding FilteredItems}"
+                             SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                             DoubleTapped="OnListDoubleTapped"
+                             KeyDown="OnFilterKeyDown">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="viewModels:BookmarkItemViewModel">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" Margin="2,2">
+                                    <Panel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <TextBlock Text="★"
+                                                   IsVisible="{Binding !IsSavedSearch}"
+                                                   Foreground="#E0A100"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Classes="savedSearchIcon"
+                                                   Text="{x:Static themes:UiIcons.MagnifyingGlass}"
+                                                   FontFamily="{StaticResource FontAwesomeSolidFont}"
+                                                   IsVisible="{Binding IsSavedSearch}"
+                                                   Foreground="{DynamicResource SavedSearchIconBrush}"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                    </Panel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="11" Opacity="0.65"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="bookmarkAction" Content="↑" Command="{Binding MoveUpCommand}"
+                                            IsEnabled="{Binding CanMoveUp}"
+                                            ToolTip.Tip="Move up" Padding="5,2" Margin="2,0"
+                                            Focusable="False" />
+                                    <Button Grid.Column="3" Classes="bookmarkAction" Content="↓" Command="{Binding MoveDownCommand}"
+                                            IsEnabled="{Binding CanMoveDown}"
+                                            ToolTip.Tip="Move down" Padding="5,2" Margin="2,0"
+                                            Focusable="False" />
+                                    <Button Grid.Column="4" Classes="bookmarkAction" Content="✎" Command="{Binding RenameCommand}"
+                                            ToolTip.Tip="Rename bookmark" Padding="5,2" Margin="2,0"
+                                            Focusable="False" />
+                                    <Button Grid.Column="5" Classes="bookmarkAction" Content="×" Command="{Binding DeleteCommand}"
+                                            ToolTip.Tip="Remove bookmark" Padding="5,2" Margin="2,0"
+                                            Focusable="False" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Text="{Binding EmptyMessage}"
+                               IsVisible="{Binding HasNoResults}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               TextAlignment="Center"
+                               Opacity="0.6"
+                               Margin="20" />
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
