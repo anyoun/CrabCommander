@@ -624,6 +624,7 @@ public class PaneViewModel : ViewModelBase, IDisposable
 	{
 		CancelEditPath();
 		CancelPendingInlineSearchDebounce();
+		CancelPendingNavigationCore();
 		NotifyInlineSearchInputLostFocus();
 		var targetTab = _activeTab;
 		if (!IsInlineSearchMode && !string.IsNullOrWhiteSpace(CurrentPath))
@@ -5104,7 +5105,7 @@ public class PaneViewModel : ViewModelBase, IDisposable
 		}
 	}
 
-	private void CancelActiveNavigationForEmptyPath()
+	private void CancelPendingNavigationCore()
 	{
 		CancellationTokenSource? priorNavCts;
 		CancellationTokenSource? priorDelayCts;
@@ -5126,6 +5127,11 @@ public class PaneViewModel : ViewModelBase, IDisposable
 		priorTimer?.Dispose();
 		CancelAndDisposeCts(priorDelayCts);
 		CancelAndDisposeCts(priorNavCts);
+	}
+
+	private void CancelActiveNavigationForEmptyPath()
+	{
+		CancelPendingNavigationCore();
 		IsDelayedLoadingVisible = false;
 		IsLoading = false;
 	}
@@ -5753,7 +5759,10 @@ public class PaneViewModel : ViewModelBase, IDisposable
 		=> SetListing(fullPath, entries, FileSystemPath.GetParentDirectory(fullPath));
 
 	public void SetListing(string fullPath, IEnumerable<FileOrDirectory> entries, string? parentPath)
-		=> ApplyListing(fullPath, entries, parentPath, recordHistory: true, historyIndexToCommit: null);
+	{
+		CancelPendingNavigationCore();
+		ApplyListing(fullPath, entries, parentPath, recordHistory: true, historyIndexToCommit: null);
+	}
 
 	private void ApplyPreparedListing(
 		string fullPath,

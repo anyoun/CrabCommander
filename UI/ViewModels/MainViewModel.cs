@@ -302,6 +302,11 @@ public class MainViewModel : ViewModelBase, IDisposable
 	/// </summary>
 	public void HandleConnectionResult(Task connection)
 	{
+		if (_disposed)
+		{
+			return;
+		}
+
 		IsLoading = false;
 		if (connection.IsFaulted)
 		{
@@ -322,8 +327,15 @@ public class MainViewModel : ViewModelBase, IDisposable
 		}
 		else
 		{
-			Left.Initialize();
-			Right.Initialize();
+			if (string.IsNullOrEmpty(Left.CurrentPath) && !Left.IsInlineSearchMode)
+			{
+				Left.Initialize();
+			}
+
+			if (string.IsNullOrEmpty(Right.CurrentPath) && !Right.IsInlineSearchMode)
+			{
+				Right.Initialize();
+			}
 		}
 
 		IsServerDisconnected = false;

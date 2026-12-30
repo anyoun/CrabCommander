@@ -496,7 +496,8 @@ public class MainUiScreenshotTests
             Disposable.Empty,
             new DialogService(),
             settingsService: null,
-            themeCatalog: themes);
+            themeCatalog: themes,
+            alreadyConnected: true);
     }
 
     private static MainView ShowPopulatedMainView(MainViewModel vm)

@@ -197,7 +197,8 @@ public class ThemeShowcaseTests
                 new DialogService(),
                 settingsService: null,
                 themeCatalog: catalog,
-                serverKey: Common.Settings.ServerScopeKey.Local);
+                serverKey: Common.Settings.ServerScopeKey.Local,
+                alreadyConnected: true);
 
             var view = new MainView
             {
