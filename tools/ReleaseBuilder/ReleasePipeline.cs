@@ -31,6 +31,14 @@ public sealed class ReleasePipeline(string repoRoot, ReleaseOptions options)
 	private static readonly IReadOnlySet<string> EmptySet =
 		new HashSet<string>(StringComparer.Ordinal);
 
+	private static readonly string[] MacOsForbiddenClientFiles =
+		["Server.Grpc", "Server.Grpc.exe", "Server.Grpc.dll", "Server.Grpc.deps.json", "Server.Grpc.runtimeconfig.json"];
+
+	internal static string[] ResolveForbiddenClientStageFiles(string rid) =>
+		rid.StartsWith("osx-", StringComparison.OrdinalIgnoreCase)
+			? MacOsForbiddenClientFiles
+			: [];
+
 	internal static IReadOnlySet<string> ResolveClientZipExecutables(string rid) =>
 		rid.StartsWith("win", StringComparison.OrdinalIgnoreCase)
 			? EmptySet
@@ -242,7 +250,7 @@ public sealed class ReleasePipeline(string repoRoot, ReleaseOptions options)
 		File.Copy(readmeInstallPath, Path.Combine(stageDir, "README-INSTALL.txt"), overwrite: true);
 
 		var expected = ResolveExpectedClientStageFiles(rid, options.NoAppHost);
-		ValidateStage(stageDir, expected);
+		ValidateStage(stageDir, expected, ResolveForbiddenClientStageFiles(rid));
 
 		var zipPath = Path.Combine(outputRoot, $"{folderName}.zip");
 		var executables = ResolveClientZipExecutables(rid);
@@ -338,14 +346,22 @@ public sealed class ReleasePipeline(string repoRoot, ReleaseOptions options)
 		fileName.Contains("avfilter", StringComparison.OrdinalIgnoreCase) ||
 		fileName.Contains("avdevice", StringComparison.OrdinalIgnoreCase);
 
-	internal static void ValidateStage(string stageDir, IEnumerable<string> requiredFiles)
+	internal static void ValidateStage(string stageDir, IEnumerable<string> requiredFiles, IEnumerable<string>? forbiddenFiles = null)
 	{
+		var forbiddenSet = forbiddenFiles is null
+			? null
+			: new HashSet<string>(forbiddenFiles, StringComparer.OrdinalIgnoreCase);
+
 		foreach (var filePath in Directory.GetFiles(stageDir, "*", SearchOption.AllDirectories))
 		{
 			var name = Path.GetFileName(filePath);
 			if (IsForbiddenStageArtifact(name))
 			{
 				throw new InvalidOperationException($"Stage directory '{stageDir}' still contains forbidden release artifact '{name}'.");
+			}
+			if (forbiddenSet is not null && forbiddenSet.Contains(name))
+			{
+				throw new InvalidOperationException($"Stage directory '{stageDir}' unexpectedly contains platform-forbidden file '{name}'.");
 			}
 		}
 

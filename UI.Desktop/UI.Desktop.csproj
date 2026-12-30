@@ -30,6 +30,12 @@
     <PackageIcon>CrabCommanderIcon.png</PackageIcon>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <_CrabCommanderIncludeLocalServer>true</_CrabCommanderIncludeLocalServer>
+    <_CrabCommanderIncludeLocalServer Condition="'$(RuntimeIdentifier)' != '' and $([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('osx', System.StringComparison.OrdinalIgnoreCase))">false</_CrabCommanderIncludeLocalServer>
+    <_CrabCommanderIncludeLocalServer Condition="'$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">false</_CrabCommanderIncludeLocalServer>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.1.3" />
   </ItemGroup>
@@ -44,7 +50,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Decoder.Worker\Decoder.Worker.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
-    <ProjectReference Include="..\Server.Grpc\Server.Grpc.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\Server.Grpc\Server.Grpc.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Condition="'$(_CrabCommanderIncludeLocalServer)' == 'true'" />
     <ProjectReference Include="..\UI\UI.csproj" />
   </ItemGroup>
 
@@ -72,7 +78,7 @@
       <_WorkerOutDir>..\Decoder.Worker\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\</_WorkerOutDir>
     </PropertyGroup>
     <ItemGroup>
-      <_CoLocatedServerFiles Include="$(_ServerOutDir)**\*" Condition="Exists('$(_ServerOutDir)')" />
+      <_CoLocatedServerFiles Include="$(_ServerOutDir)**\*" Condition="'$(_CrabCommanderIncludeLocalServer)' == 'true' and Exists('$(_ServerOutDir)')" />
       <_CoLocatedWorkerFiles Include="$(_WorkerOutDir)**\*" Condition="Exists('$(_WorkerOutDir)')" />
     </ItemGroup>
     <Copy SourceFiles="@(_CoLocatedServerFiles)"

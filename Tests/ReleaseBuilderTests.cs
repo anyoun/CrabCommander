@@ -88,6 +88,47 @@ public class ReleaseBuilderTests
 
 		Assert.Contains("Server.Grpc", ReleasePipeline.ResolveExpectedClientStageFiles("linux-x64", noAppHost: false));
 		Assert.Contains("Server.Grpc.exe", ReleasePipeline.ResolveExpectedClientStageFiles("win-x64", noAppHost: false));
+
+		foreach (var osxRid in new[] { "osx-arm64", "osx-x64" })
+		{
+			var forbidden = ReleasePipeline.ResolveForbiddenClientStageFiles(osxRid);
+			Assert.Contains("Server.Grpc", forbidden);
+			Assert.Contains("Server.Grpc.dll", forbidden);
+		}
+
+		Assert.Empty(ReleasePipeline.ResolveForbiddenClientStageFiles("linux-x64"));
+		Assert.Empty(ReleasePipeline.ResolveForbiddenClientStageFiles("win-x64"));
+	}
+
+	[Fact]
+	public void ReleasePipeline_ValidateStage_RejectsMacOsForbiddenServerFiles()
+	{
+		var tempRoot = Path.Combine(Path.GetTempPath(), $"cc-osx-forbidden-{Guid.NewGuid():N}");
+		System.IO.Directory.CreateDirectory(tempRoot);
+
+		try
+		{
+			File.WriteAllText(Path.Combine(tempRoot, "CrabCommander"), "bin");
+			File.WriteAllText(Path.Combine(tempRoot, "Decoder.Worker"), "worker");
+
+			var forbidden = ReleasePipeline.ResolveForbiddenClientStageFiles("osx-arm64");
+			ReleasePipeline.ValidateStage(tempRoot, ["CrabCommander", "Decoder.Worker"], forbidden);
+
+			foreach (var unexpected in new[] { "Server.Grpc", "Server.Grpc.dll" })
+			{
+				var path = Path.Combine(tempRoot, unexpected);
+				File.WriteAllText(path, "unexpected");
+				Assert.Throws<InvalidOperationException>(() =>
+					ReleasePipeline.ValidateStage(tempRoot, ["CrabCommander", "Decoder.Worker"], forbidden));
+				File.Delete(path);
+			}
+
+			ReleasePipeline.ValidateStage(tempRoot, ["CrabCommander", "Decoder.Worker"], forbidden);
+		}
+		finally
+		{
+			if (System.IO.Directory.Exists(tempRoot)) System.IO.Directory.Delete(tempRoot, recursive: true);
+		}
 	}
 
 	[Fact]
