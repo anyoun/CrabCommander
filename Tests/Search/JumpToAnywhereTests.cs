@@ -1186,19 +1186,28 @@ public sealed class JumpToAnywhereTests
             var beforeOpenCalled = false;
             vm.BeforeOpen += (_, _) => beforeOpenCalled = true;
             var releaseUi = new ManualResetEventSlim(false);
-            var uiBlocked = new ManualResetEventSlim(false);
-            var uiBlocker = Task.Run(() => _avalonia.OnUiThread(() =>
+            var uiBlocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var uiBlocker = _avalonia.OnUiThreadAsync(() =>
             {
-                uiBlocked.Set();
+                uiBlocked.TrySetResult();
                 releaseUi.Wait(TimeSpan.FromSeconds(5));
-                return true;
-            }));
-            Assert.True(uiBlocked.Wait(TimeSpan.FromSeconds(5)));
+                Dispatcher.UIThread.RunJobs();
+                return Task.CompletedTask;
+            });
+            var openTask = Task.CompletedTask;
+            try
+            {
+                await uiBlocked.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-            var openTask = Task.Run(() => vm.OpenAsync(main.Left));
-            await Task.Delay(50);
-            vm.Close();
-            releaseUi.Set();
+                openTask = vm.OpenAsync(main.Left);
+                Assert.False(openTask.IsCompleted);
+                vm.Close();
+            }
+            finally
+            {
+                releaseUi.Set();
+            }
+
             await Task.WhenAll(uiBlocker, openTask);
             Assert.False(beforeOpenCalled);
             Assert.False(vm.IsOpen);
@@ -1221,6 +1230,65 @@ public sealed class JumpToAnywhereTests
             Assert.Single(recorded);
             Assert.Equal("/repo/app.txt", recorded[0].TargetPath);
             Assert.False(vm.IsOpen);
+        }
+        finally
+        {
+            foreach (var suffix in new[] { "", "-wal", "-shm" })
+            {
+                try { if (File.Exists(dbPath + suffix)) File.Delete(dbPath + suffix); } catch { }
+            }
+        }
+    }
+
+    [Fact]
+    public async Task JumpToAnywhere_StaleBackgroundClose_DoesNotClobberNewerOpen()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"cc-jump-stale-close-{Guid.NewGuid():N}.db");
+        try
+        {
+            var dbOpts = new DbContextOptionsBuilder<SettingsDbContext>().UseSqlite($"Data Source={dbPath}").Options;
+            var settingsService = new SettingsService(() => new SettingsDbContext(dbOpts));
+            settingsService.Load();
+            var frecencyStore = new JumpFrecencyStore(() => new SettingsDbContext(dbOpts));
+
+            var provider = new InMemoryFileProvider();
+            using var main = new MainViewModel(provider, new NoopDisposable(), new PathBarTestHelpers.RecordingDialogService(), settingsService, themeCatalog: null, alreadyConnected: true);
+            var vm = new JumpToAnywhereViewModel(
+                () => provider,
+                frecencyStore,
+                settingsService,
+                serverKey: "local",
+                () => main.Left,
+                () => main.Right);
+
+            var uiBlocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var closeQueued = new ManualResetEventSlim(false);
+            Task openTask = Task.CompletedTask;
+            var isOpenAfterStaleClose = false;
+            var uiBlocker = _avalonia.OnUiThreadAsync(() =>
+            {
+                uiBlocked.TrySetResult();
+                closeQueued.Wait(TimeSpan.FromSeconds(5));
+                openTask = vm.OpenAsync(main.Left);
+                Dispatcher.UIThread.RunJobs();
+                isOpenAfterStaleClose = vm.IsOpen;
+                return Task.CompletedTask;
+            });
+
+            try
+            {
+                await uiBlocked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                vm.Close();
+            }
+            finally
+            {
+                closeQueued.Set();
+            }
+
+            await uiBlocker;
+            await openTask;
+            Assert.True(isOpenAfterStaleClose);
+            Assert.True(vm.IsOpen);
         }
         finally
         {
